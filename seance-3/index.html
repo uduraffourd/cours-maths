@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Le détective des problèmes</title>
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1d1f24; --muted:#6b6f78; --line:#e3e1da;
+  --grid:#ecebe5; --axis:#555a63; --accent:#2f5bd3; --accent-soft:#e4ebfb;
+  --ok:#1f8a4c; --ok-soft:#e2f4ea; --bad:#c2412d; --bad-soft:#fbe7e3; --curve:#2f5bd3; --hot:#e08a1e; --hot-soft:#fbeedd; --ghost:#b9bdc6;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181c; --card:#1f2228; --ink:#eceef2; --muted:#9aa0aa; --line:#30343c;
+    --grid:#2a2e35; --axis:#a9aeb7; --accent:#7f9cf5; --accent-soft:#263255;
+    --ok:#5cc98a; --ok-soft:#1d3a2a; --bad:#f08470; --bad-soft:#41241f; --curve:#7f9cf5; --hot:#f0a54a; --hot-soft:#3d2e1a; --ghost:#5a5f69;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181c; --card:#1f2228; --ink:#eceef2; --muted:#9aa0aa; --line:#30343c;
+  --grid:#2a2e35; --axis:#a9aeb7; --accent:#7f9cf5; --accent-soft:#263255;
+  --ok:#5cc98a; --ok-soft:#1d3a2a; --bad:#f08470; --bad-soft:#41241f; --curve:#7f9cf5; --hot:#f0a54a; --hot-soft:#3d2e1a; --ghost:#5a5f69;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:28px;margin:0;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:15px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.big{font-size:21px;font-weight:700;line-height:1.3}
+.score{margin-left:auto;font-weight:700;color:var(--muted)}
+.consigne{font-size:21px;font-weight:700;padding:14px 16px;border-radius:12px;background:var(--hot-soft);border-left:5px solid var(--hot);margin:8px 0 14px}
+.step{font-weight:700;color:var(--muted);font-size:14px;letter-spacing:.04em;text-transform:uppercase;margin-top:12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+@media (max-width:480px){.opts{grid-template-columns:1fr}}
+.opt{font:inherit;font-size:16px;font-weight:600;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
+.opt:disabled{cursor:default}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.bad{background:var(--bad-soft);color:var(--bad)}
+.msg.info{background:var(--accent-soft);color:var(--ink)}
+.msg:empty{display:none}
+button.btn{font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;border:none;background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+input[type=text]{font:inherit;font-size:19px;width:110px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=text]:focus,button:focus-visible,.opt:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+label{font-weight:600}
+.expr{font-family:"Cambria Math","Times New Roman",serif;font-size:24px;font-weight:700}
+.manips{margin:8px 0 0;padding-left:20px}
+.manips li{margin:3px 0}
+.recap{margin:8px 0 0;padding-left:20px;font-variant-numeric:tabular-nums}
+.slider{display:grid;grid-template-columns:28px 1fr 56px;gap:10px;align-items:center;margin:8px 0}
+.slider b{font-family:"Cambria Math","Times New Roman",serif;font-size:22px}
+.slider output{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.signs{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-top:8px}
+.signs .q{font-family:"Cambria Math","Times New Roman",serif;font-size:22px;font-weight:700}
+.sgn{display:flex;gap:6px}
+.sgn button{font:inherit;font-weight:700;min-width:62px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.sgn button.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.sgn button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.hint{color:var(--muted);font-size:15px}
+textarea{width:100%;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;margin-top:4px}
+#c-help{padding:10px 12px;border-radius:10px;background:var(--hot-soft);color:var(--ink);font-weight:600}
+.sign{font:inherit;font-weight:800;font-size:19px;min-width:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+svg.graph{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none}
+.g-grid line{stroke:var(--grid);stroke-width:1}
+.g-axis line{stroke:var(--axis);stroke-width:1.6}
+.g-axis text{fill:var(--muted);font-size:13px;font-family:inherit}
+.curve{fill:none;stroke:var(--curve);stroke-width:3}
+.curve.ghost{stroke:var(--ghost);stroke-width:2;stroke-dasharray:6 6}
+.curve.target{stroke:var(--hot);stroke-width:3.5;stroke-dasharray:9 7}
+.curve.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.8s ease-in-out forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){.curve.draw{animation:none;stroke-dashoffset:0}}
+.pt{fill:var(--accent);stroke:var(--card);stroke-width:2}
+.pt.ok{fill:var(--ok)} .pt.bad{fill:var(--bad)} .pt.hot{fill:var(--hot)}
+.axe{stroke:var(--ok);stroke-width:2.5;stroke-dasharray:8 6}
+.ptlabel{font-size:14px;font-weight:700;fill:var(--ink)}
+.clickable{cursor:crosshair}
+/* hotspots tab 1 */
+.hs{cursor:pointer}
+.hs .vis{transition:stroke .15s, fill .15s}
+.hs .hit{stroke:transparent;fill:transparent}
+.hs:hover .vis.pt-vis,.hs:focus .vis.pt-vis{fill:var(--hot)}
+.hs:hover .vis.ln-vis,.hs:focus .vis.ln-vis{stroke:var(--hot)}
+.hs.good .vis.pt-vis{fill:var(--ok)} .hs.good .vis.ln-vis{stroke:var(--ok)}
+.hs.badc .vis.pt-vis{fill:var(--bad)} .hs.badc .vis.ln-vis{stroke:var(--bad)}
+.pt-vis{fill:var(--ink);stroke:var(--card);stroke-width:2}
+.ln-vis{fill:none;stroke:var(--ink);stroke-width:2.5}
+.ln-vis.dash{stroke-dasharray:8 6}
+.ln-vis.curvev{stroke:var(--curve);stroke-width:3.5}
+.ln-vis.bar{stroke-width:7;stroke-linecap:round}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Le détective des problèmes</h1>
+    <span class="sub">Une histoire → une question mathématique → un calcul → une phrase avec l'unité.</span>
+  </header>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-tab="q">1 · Traduis la question</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="enc">2 · L'enclos</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="eq">3 · Trouve l'équation</button>
+  </div>
+
+  <section class="panel" id="p-q">
+    <div class="grid2">
+      <div class="card">
+        <div class="row"><span class="hint" id="q-story"></span><span class="score" id="q-score">Du premier coup : 0 / 0</span></div>
+        <div class="consigne" id="q-q"></div>
+        <div class="step">Qu'est-ce que je dois calculer ?</div>
+        <div class="opts" id="q-opts"></div>
+        <div class="msg" id="q-msg"></div>
+        <div class="row"><button class="btn" id="q-next" hidden>Question suivante</button></div>
+      </div>
+      <div class="card"><svg class="graph" id="q-svg" viewBox="0 0 600 600"></svg></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-enc" hidden>
+    <div class="grid2">
+      <div class="card">
+        <div class="row">
+          <button class="btn" id="e-mur">Avec un mur · 24 m de clôture</button>
+          <button class="btn ghost" id="e-libre">Sans mur · 20 m de clôture</button>
+        </div>
+        <p class="hint" id="e-intro" style="margin:6px 0"></p>
+        <svg id="e-draw" viewBox="0 0 300 150" style="width:100%;height:auto;display:block"></svg>
+        <label for="e-x">Largeur x (m) :</label>
+        <input type="range" id="e-x" min="0" max="12" step="0.5" value="2">
+        <div class="big" id="e-vals" style="font-size:18px"></div>
+        <div class="consigne" id="e-cons" style="margin-top:12px"></div>
+        <div class="opts" id="e-opts" hidden></div>
+        <div class="row" id="e-inputs"></div>
+        <div class="msg" id="e-msg"></div>
+      </div>
+      <div class="card"><svg class="graph" id="e-svg" viewBox="0 0 600 600"></svg></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-eq" hidden>
+    <div class="grid2">
+      <div class="card">
+        <div class="row"><span class="score" id="eq-score">Réussies : 0</span></div>
+        <div class="consigne" id="eq-story"></div>
+        <div class="step" id="eq-s1">① Quelle forme choisir ?</div>
+        <div class="opts" id="eq-opts"></div>
+        <div class="step" id="eq-s2" hidden>② Trouve a avec l'autre point</div>
+        <div class="row" id="eq-inputs"></div>
+        <div class="msg" id="eq-msg"></div>
+        <label for="eq-notes" class="step" style="display:block">Brouillon</label>
+        <textarea id="eq-notes" rows="5" placeholder="Remplace x et y par le point connu, puis isole a."></textarea>
+        <div class="row"><button class="btn ghost" id="eq-new">Autre situation</button></div>
+      </div>
+      <div class="card"><svg class="graph" id="eq-svg" viewBox="0 0 600 600"></svg></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+const $=id=>document.getElementById(id);
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const eq=(a,b)=>Math.abs(a-b)<1e-9;
+function frac(v){ // nombre -> texte (fractions simples)
+  if(Number.isInteger(v)||eq(v,Math.round(v)))return String(Math.round(v)).replace("-","−");
+  for(let d=2;d<=12;d++){const n=v*d;if(eq(n,Math.round(n))){const body=Math.abs(Math.round(n))+"/"+d;const U={"1/2":"½","1/3":"⅓","1/4":"¼","2/3":"⅔","3/4":"¾"};return (Math.round(n)<0?"−":"")+(U[body]||body)}}
+  return (Math.round(v*100)/100).toString().replace(".",",").replace("-","−");
+}
+function parseNum(s){
+  if(s==null)return NaN;s=String(s).trim().replace(/\s/g,"").replace(/,/g,".").replace(/[−–]/g,"-");
+  let m=s.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);if(m){const d=parseFloat(m[2]);return d===0?NaN:parseFloat(m[1])/d}
+  if(/^-?\d+(\.\d+)?$/.test(s))return parseFloat(s);return NaN;
+}
+function msg(el,t,k){el.textContent=t;el.className="msg"+(t?" "+k:"")}
+function addSign(inp){const b=document.createElement("button");b.type="button";b.className="sign";b.textContent="±";b.setAttribute("aria-label","Changer le signe");
+  b.addEventListener("click",()=>{const v=inp.value.trim();inp.value=/^[-−–]/.test(v)?v.replace(/^[-−–]\s*/,""):"−"+v;inp.focus()});inp.after(b);return b}
+
+/* écriture des expressions, conventions du cours */
+function coefStr(a,first){ // pour a devant x² ou (x+h)²
+  if(eq(a,1))return first?"":"+ ";if(eq(a,-1))return first?"−":"− ";
+  const s=frac(Math.abs(a));return (a<0?(first?"−":"− "):(first?"":"+ "))+s;
+}
+function canon(a,h,k){
+  let s="f(x) = "+coefStr(a,true);
+  s+=eq(h,0)?"x²":"(x "+(h>0?"+ ":"− ")+frac(Math.abs(h))+")²";
+  if(!eq(k,0))s+=" "+(k>0?"+ ":"− ")+frac(Math.abs(k));
+  return s;
+}
+function dev(a,b,c){
+  let s="f(x) = "+coefStr(a,true)+"x²";
+  if(!eq(b,0))s+=" "+(b>0?"+ ":"− ")+(eq(Math.abs(b),1)?"":frac(Math.abs(b)))+"x";
+  if(!eq(c,0))s+=" "+(c>0?"+ ":"− ")+frac(Math.abs(c));
+  return s;
+}
+function manipList(a,h,k){
+  const L=[];
+  if(a<0)L.push("a < 0 : symétrie orthogonale (la parabole est retournée)");
+  if(Math.abs(a)>1)L.push("|a| > 1 : étirement vertical de facteur "+frac(Math.abs(a)));
+  else if(Math.abs(a)<1)L.push("|a| < 1 : contraction verticale de facteur "+frac(Math.abs(a)));
+  if(h>0)L.push("h = "+frac(h)+" > 0 : translation horizontale vers la GAUCHE de "+frac(h));
+  else if(h<0)L.push("h = "+frac(h)+" < 0 : translation horizontale vers la DROITE de "+frac(-h));
+  if(k>0)L.push("k = "+frac(k)+" > 0 : translation verticale vers le HAUT de "+frac(k));
+  else if(k<0)L.push("k = "+frac(k)+" < 0 : translation verticale vers le BAS de "+frac(-k));
+  if(!L.length)L.push("Aucune manipulation : c'est la fonction de référence x².");
+  return L;
+}
+
+/* ---------- Graphe ---------- */
+function Graph(svg){this.svg=svg;this.P=34;this.W=600;svg.innerHTML="";
+  ["grid","axis","under","curves","guides","hot","points"].forEach(n=>{const g=document.createElementNS(NS,"g");g.setAttribute("class","g-"+n);svg.appendChild(g);this[n]=g});}
+Graph.prototype.setWindow=function(xmin,xmax,ymin,ymax){
+  Object.assign(this,{xmin,xmax,ymin,ymax});["grid","axis","under","curves","guides","hot","points"].forEach(n=>this[n].innerHTML="");
+  const L=(g,x1,y1,x2,y2)=>{const l=document.createElementNS(NS,"line");l.setAttribute("x1",x1);l.setAttribute("y1",y1);l.setAttribute("x2",x2);l.setAttribute("y2",y2);g.appendChild(l)};
+  const T=(g,x,y,t,an)=>{const e=document.createElementNS(NS,"text");e.setAttribute("x",x);e.setAttribute("y",y);e.setAttribute("text-anchor",an||"middle");e.textContent=t;g.appendChild(e)};
+  const stepOf=r=>{for(const s of [0.5,1,2,5,10,20,25,50,100])if(r/s<=16)return s;return 200};
+  const gx=stepOf(xmax-xmin),gy=stepOf(ymax-ymin),stx=(xmax-xmin)/gx>10?2*gx:gx,sty=(ymax-ymin)/gy>10?2*gy:gy;
+  const near=(v,s)=>Math.abs(v/s-Math.round(v/s))<1e-6;
+  for(let x=Math.ceil(xmin/gx)*gx;x<=xmax+1e-9;x+=gx){const p=this.px(x,0)[0];L(this.grid,p,this.P,p,this.W-this.P)}
+  for(let y=Math.ceil(ymin/gy)*gy;y<=ymax+1e-9;y+=gy){const p=this.px(0,y)[1];L(this.grid,this.P,p,this.W-this.P,p)}
+  const [ox,oy]=this.px(0,0);
+  L(this.axis,this.P,oy,this.W-this.P+6,oy);L(this.axis,ox,this.W-this.P,ox,this.P-6);
+  T(this.axis,this.W-this.P+2,oy-9,"x","end");T(this.axis,ox+11,this.P-2,"y","start");
+  for(let x=Math.ceil(xmin/gx)*gx;x<=xmax+1e-9;x+=gx){if(Math.abs(x)<1e-9||!near(x,stx))continue;const p=this.px(x,0)[0];T(this.axis,p,oy+17,frac(x))}
+  for(let y=Math.ceil(ymin/gy)*gy;y<=ymax+1e-9;y+=gy){if(Math.abs(y)<1e-9||!near(y,sty))continue;const p=this.px(0,y)[1];T(this.axis,ox-7,p+4,frac(y),"end")}
+  T(this.axis,ox-7,oy+16,"0","end");
+};
+Graph.prototype.px=function(x,y){const s=this.W-2*this.P;return [this.P+(x-this.xmin)/(this.xmax-this.xmin)*s,this.W-this.P-(y-this.ymin)/(this.ymax-this.ymin)*s]};
+Graph.prototype.fromEvent=function(ev){const pt=this.svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(this.svg.getScreenCTM().inverse());return {px:p.x,py:p.y}};
+Graph.prototype.pathFor=function(f,a,b){a=a??this.xmin;b=b??this.xmax;let d="",pen=false;for(let i=0;i<=400;i++){const x=a+(b-a)*i/400,y=f(x);if(y<this.ymin-2||y>this.ymax+2){pen=false;continue}const [X,Y]=this.px(x,y);d+=(pen?"L":"M")+X.toFixed(1)+" "+Y.toFixed(1);pen=true}return d};
+Graph.prototype.curve=function(f,cls,layer){const p=document.createElementNS(NS,"path");p.setAttribute("d",this.pathFor(f));p.setAttribute("class",cls||"curve");(layer||this.curves).appendChild(p);return p};
+Graph.prototype.point=function(x,y,cls,label){const [X,Y]=this.px(x,y);const g=document.createElementNS(NS,"g");const c=document.createElementNS(NS,"circle");c.setAttribute("cx",X);c.setAttribute("cy",Y);c.setAttribute("r",7);c.setAttribute("class","pt "+(cls||""));g.appendChild(c);
+  if(label){const t=document.createElementNS(NS,"text");const right=X>this.W-150;t.setAttribute("x",right?X-11:X+11);t.setAttribute("y",Y<this.P+24?Y+24:Y-11);t.setAttribute("text-anchor",right?"end":"start");t.setAttribute("class","ptlabel");t.textContent=label;g.appendChild(t)}
+  this.points.appendChild(g);return g};
+Graph.prototype.vline=function(x,cls){const [X]=this.px(x,0);const l=document.createElementNS(NS,"line");l.setAttribute("x1",X);l.setAttribute("x2",X);l.setAttribute("y1",this.P);l.setAttribute("y2",this.W-this.P);l.setAttribute("class",cls||"axe");this.guides.appendChild(l);return l};
+Graph.prototype.near=function(ev,x,y,tol){const p=this.fromEvent(ev);const [X,Y]=this.px(x,y);return Math.hypot(p.px-X,p.py-Y)<(tol||24)};
+
+/* ---------- Onglets ---------- */
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected",t===b));
+  document.querySelectorAll(".panel").forEach(p=>p.hidden=p.id!=="p-"+b.dataset.tab);
+}));
+
+const dec=v=>frac(v).replace(".",",");
+const num=v=>{const r=Math.round(v*1000)/1000;return String(r).replace(".",",").replace("-","−")};
+function line(G,x1,y1,x2,y2,cls,layer){const [a,b]=G.px(x1,y1),[c,d]=G.px(x2,y2);const l=document.createElementNS(NS,"line");l.setAttribute("x1",a);l.setAttribute("y1",b);l.setAttribute("x2",c);l.setAttribute("y2",d);l.setAttribute("class",cls||"axe");(layer||G.guides).appendChild(l);return l}
+
+/* ======================================================
+   1 · TRADUIS LA QUESTION
+   ====================================================== */
+(function(){
+  const STORIES={
+    A:{txt:"Ballon : h(x) = −x² + 4x + 5 (x et h en mètres)",a:-1,b:4,c:5,win:[-2,6,-2,10],dom:[0,5]},
+    B:{txt:"Dauphin : y = −2x² + 7x − 5 (en mètres)",a:-2,b:7,c:-5,win:[-0.5,3.5,-1,2],dom:[1,2.5]},
+    C:{txt:"Entreprise : B(x) = −x² + 40x − 100 (x pièces, B en €)",a:-1,b:40,c:-100,win:[-4,44,-150,350],dom:[0,40]},
+    D:{txt:"Objet lancé : h(t) = −16t² + 128t (t en secondes, h en mètres)",a:-16,b:128,c:0,win:[-1,9,-40,300],dom:[0,8]},
+    E:{txt:"Cinéma : profit P(x) = x² − 550x − 105 000 (x spectateurs, P en €)",a:1,b:-550,c:-105000,win:[-200,800,-200000,150000],dom:[0,800]}
+  };
+  const CH={val:"Remplacer x par la valeur : f(…)",xS:"Le x du sommet : −h",yS:"Le y du sommet : k",rac:"Les racines : f(x) = 0",dep:"Le départ : f(0) = c",niv:"Résoudre f(x) = une valeur",des:"Entre les 2 solutions de f(x) = valeur",dro:"L'intersection avec une droite"};
+  const BANK=[
+    {s:"A",q:"Quelle est la hauteur maximale du ballon ?",t:"yS",r:"La hauteur maximale est k = 9 m."},
+    {s:"A",q:"À quelle distance le ballon est-il le plus haut ?",t:"xS",r:"x = −h = 2 m : il est le plus haut à 2 m."},
+    {s:"A",q:"À quelle distance le ballon retombe-t-il au sol ?",t:"rac",r:"h(x) = 0 → x = −1 ou x = 5. On garde 5 m (−1 est avant le lancer)."},
+    {s:"A",q:"À quelle hauteur le ballon est-il lancé ?",t:"dep",r:"Au départ x = 0 : h(0) = 5 m. Ce n'est pas le sommet !"},
+    {s:"A",q:"À quelles distances le ballon est-il à 8 m de haut ?",t:"niv",lv:8,r:"−x² + 4x + 5 = 8 → x = 1 m (en montant) et x = 3 m (en descendant)."},
+    {s:"A",q:"Sur quelle distance le ballon est-il au-dessus de 8 m ?",t:"des",lv:8,r:"Au-dessus entre 1 m et 3 m, donc sur 2 m."},
+    {s:"A",q:"Le ballon tombe sur une pente d'équation y = x + 1. En quel point ?",t:"dro",ln:[1,1],r:"−x² + 4x + 5 = x + 1 → x = 4 → y = 5 : le point (4 ; 5)."},
+    {s:"B",q:"En quels points le dauphin sort-il et rentre-t-il dans l'eau ?",t:"rac",r:"y = 0 → x = 1 et x = 2,5 : il sort en (1 ; 0) et rentre en (2,5 ; 0)."},
+    {s:"B",q:"Quelle est la hauteur maximale du saut ?",t:"yS",r:"k = −Δ/4a = −9/(−8) = 1,125 m."},
+    {s:"B",q:"Un ballon est suspendu à 1 m de haut. Où le dauphin le touche-t-il ?",t:"niv",lv:1,r:"−2x² + 7x − 5 = 1 → x = 1,5 (en montant) et x = 2 (en descendant)."},
+    {s:"B",q:"À quelle distance horizontale le dauphin est-il le plus haut ?",t:"xS",r:"x = −h = 1,75 m."},
+    {s:"C",q:"Combien de pièces faut-il produire pour un bénéfice maximal ?",t:"xS",r:"x = −h = 20 pièces. (La réponse est un nombre de pièces, pas des euros.)"},
+    {s:"C",q:"Quel est le bénéfice maximal ?",t:"yS",r:"k = 300 € (pour 20 pièces)."},
+    {s:"C",q:"Entre combien de pièces l'entreprise fait-elle un bénéfice (B > 0) ?",t:"rac",r:"B(x) = 0 → x ≈ 2,7 et x ≈ 37,3 : bénéfice positif entre 3 et 37 pièces."},
+    {s:"C",q:"Pour combien de pièces le bénéfice dépasse-t-il 200 € ?",t:"des",lv:200,r:"B(x) = 200 → x = 10 ou x = 30 : entre 10 et 30 pièces."},
+    {s:"C",q:"Que se passe-t-il si l'entreprise ne produit rien ?",t:"dep",r:"B(0) = −100 € : une perte de 100 €."},
+    {s:"D",q:"Quelle hauteur l'objet atteint-il après 7 secondes ?",t:"val",x0:7,r:"On connaît t = 7 : h(7) = 128·7 − 16·7² = 896 − 784 = 112 m."},
+    {s:"D",q:"Après combien de temps l'objet retombe-t-il au sol ?",t:"rac",r:"h(t) = 0 → t = 0 (le départ) ou t = 8 : il retombe après 8 s."},
+    {s:"D",q:"Après combien de temps l'objet atteint-il sa hauteur maximale ?",t:"xS",r:"Un temps, c'est un x : t = −h = 4 s."},
+    {s:"D",q:"Quand l'objet est-il à 192 m ? Pourquoi 2 réponses ?",t:"niv",lv:192,r:"h(t) = 192 → t = 2 s et t = 6 s : une fois en montant, une fois en redescendant."},
+    {s:"E",q:"À partir de combien de spectateurs la société fait-elle des bénéfices ?",t:"rac",r:"P(x) = 0 → x = −150 ✘ ou x = 700 ✔ : bénéfice à partir de 700 spectateurs."},
+    {s:"E",q:"Pour combien de spectateurs la perte est-elle maximale ?",t:"xS",r:"a > 0 : le sommet est le profit le plus bas = la plus grosse perte. x = −h = 275 spectateurs."}
+  ];
+  const G=new Graph($("q-svg"));
+  let order=shuffle(BANK),i=0,item,st,clean,done=0,ok=0;
+  function feats(s){const D=s.b*s.b-4*s.a*s.c,h=s.b/(2*s.a),k=-D/(4*s.a);const r=D>=0?[(-s.b+Math.sqrt(D))/(2*s.a),(-s.b-Math.sqrt(D))/(2*s.a)].sort((p,q)=>p-q):[];return {D,h,k,xs:-h,r}}
+  function draw(){
+    const s=STORIES[item.s];G.setWindow(...s.win);const f=x=>s.a*x*x+s.b*x+s.c;
+    G.curve(f,"curve ghost",G.under);
+    const p=document.createElementNS(NS,"path");p.setAttribute("d",G.pathFor(f,s.dom[0],s.dom[1]));p.setAttribute("class","curve");G.curves.appendChild(p);
+  }
+  function reveal(){
+    const s=STORIES[item.s],F=feats(s),f=x=>s.a*x*x+s.b*x+s.c;
+    if(item.t==="yS"){line(G,0,F.k,F.xs,F.k);G.point(F.xs,F.k,"ok","k = "+num(F.k))}
+    if(item.t==="xS"){line(G,F.xs,0,F.xs,F.k);G.point(F.xs,0,"ok","x = "+num(F.xs))}
+    if(item.t==="rac")F.r.forEach(x=>G.point(x,0,"ok","("+num(x)+" ; 0)"));
+    if(item.t==="dep")G.point(0,s.c,"ok","(0 ; "+num(s.c)+")");
+    if(item.t==="val"){const y=f(item.x0);line(G,item.x0,0,item.x0,y);G.point(item.x0,y,"ok","("+num(item.x0)+" ; "+num(y)+")")}
+    if(item.t==="niv"||item.t==="des"){line(G,G.xmin,item.lv,G.xmax,item.lv);const D=s.b*s.b-4*s.a*(s.c-item.lv);const r=[(-s.b+Math.sqrt(D))/(2*s.a),(-s.b-Math.sqrt(D))/(2*s.a)].sort((p,q)=>p-q);
+      r.forEach(x=>G.point(x,item.lv,"ok","x = "+num(x)));if(item.t==="des"){const l=line(G,r[0],0,r[1],0,"axe");l.style.strokeWidth=8;l.style.strokeDasharray="none"}}
+    if(item.t==="dro"){const [m,q]=item.ln;line(G,G.xmin,m*G.xmin+q,G.xmax,m*G.xmax+q);G.point(4,5,"ok","(4 ; 5)")}
+  }
+  function load(){
+    if(i>=order.length){order=shuffle(BANK);i=0}item=order[i++];st=1;clean=true;draw();
+    $("q-story").textContent=STORIES[item.s].txt;$("q-q").textContent="« "+item.q+" »";$("q-next").hidden=true;msg($("q-msg"),"","");
+    $("q-opts").innerHTML="";shuffle(Object.keys(CH)).forEach(k=>{const b=document.createElement("button");b.className="opt";b.textContent=CH[k];b.onclick=()=>pick(k,b);$("q-opts").appendChild(b)});
+  }
+  function pick(k,b){
+    if(st!==1)return;
+    if(k===item.t){st=2;b.classList.add("right");[...$("q-opts").children].forEach(x=>x.disabled=true);done++;if(clean)ok++;$("q-score").textContent="Du premier coup : "+ok+" / "+done;
+      reveal();msg($("q-msg"),(clean?"Bien vu ! ":"Oui. ")+item.r,"ok");$("q-next").hidden=false}
+    else{clean=false;b.classList.add("wrong");b.disabled=true;
+      const hint={val:"Ça sert quand on connaît x (un temps, une distance) et qu'on cherche y.",xS:"Ça donnerait un x (une distance, une quantité).",yS:"Ça donnerait un y (une hauteur, un prix).",rac:"Ça donne les x où la hauteur vaut 0.",dep:"Ça donne la valeur au départ, quand x = 0.",niv:"Ça donne les x pour une hauteur précise.",des:"Ça donne une zone où la courbe est plus haute qu'une valeur.",dro:"Ça sert quand il y a une deuxième équation (une pente, une droite)."}[k];
+      msg($("q-msg"),"Non. "+hint+" Relis : la question demande-t-elle un x ou un y ?","bad")}
+  }
+  $("q-next").onclick=load;load();
+})();
+
+/* ======================================================
+   2 · L'ENCLOS (construire la fonction)
+   ====================================================== */
+(function(){
+  const MODES={
+    mur:{intro:"Un enclos rectangulaire contre un mur : seuls 3 côtés sont clôturés, avec 24 m de clôture. x = la largeur (les 2 côtés perpendiculaires au mur).",max:12,L:x=>24-2*x,
+      lOpts:[["L = 24 − 2x",1],["L = 24 − x",0],["L = 12 − x",0],["L = (24 − x) / 2",0]],
+      aOpts:[["A(x) = x(24 − 2x) = −2x² + 24x",1],["A(x) = x + (24 − 2x)",0],["A(x) = 2x(24 − x)",0],["A(x) = x(24 − x) = −x² + 24x",0]],xm:6,Am:72,a:-2,b:24},
+    libre:{intro:"Un enclos rectangulaire sans mur : les 4 côtés sont clôturés, avec 20 m de clôture. x = la largeur.",max:10,L:x=>10-x,
+      lOpts:[["L = 10 − x",1],["L = 20 − x",0],["L = 20 − 2x",0],["L = 10 − 2x",0]],
+      aOpts:[["A(x) = x(10 − x) = −x² + 10x",1],["A(x) = x(20 − x) = −x² + 20x",0],["A(x) = 2x + 2(10 − x)",0],["A(x) = x + (10 − x)",0]],xm:5,Am:25,a:-1,b:10}
+  };
+  const G=new Graph($("e-svg"));let M,mode,step,trail,trailEl,dot;
+  function setMode(m){mode=m;M=MODES[m];$("e-mur").className="btn"+(m==="mur"?"":" ghost");$("e-libre").className="btn"+(m==="libre"?"":" ghost");
+    $("e-intro").textContent=M.intro;$("e-x").max=M.max;$("e-x").value=M.max/4;
+    G.setWindow(-1,M.max+1,-Math.ceil(M.Am*0.12),Math.ceil(M.Am*1.25));
+    trail=[];trailEl=document.createElementNS(NS,"polyline");trailEl.setAttribute("class","curve");trailEl.style.stroke="var(--hot)";G.curves.appendChild(trailEl);dot=null;
+    step=0;run();move()}
+  function drawRect(x){const L=M.L(x),svg=$("e-draw");const sc=Math.min(260/Math.max(L,0.01),110/Math.max(x,0.01),18);const w=L*sc,h=x*sc,ox=(300-w)/2,oy=mode==="mur"?24:20;
+    let s="";if(mode==="mur")s+=`<rect x="10" y="6" width="280" height="10" fill="var(--grid)" stroke="var(--axis)"/><text x="150" y="14" font-size="9" text-anchor="middle" fill="var(--muted)">MUR</text>`;
+    s+=`<rect x="${ox}" y="${oy}" width="${w}" height="${h}" fill="var(--hot-soft)" stroke="var(--hot)" stroke-width="2.5"/>`;
+    s+=`<text x="${ox+w/2}" y="${oy+h+14}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--ink)">L = ${num(L)} m</text>`;
+    s+=`<text x="${ox-6}" y="${oy+h/2+4}" font-size="11" font-weight="700" text-anchor="end" fill="var(--ink)">x = ${num(x)} m</text>`;
+    svg.innerHTML=s}
+  function move(){const x=parseFloat($("e-x").value),L=M.L(x),A=x*L;drawRect(x);
+    $("e-vals").textContent="Aire = "+num(x)+" × "+num(L)+" = "+num(A)+" m²";
+    trail.push([x,A]);trail.sort((p,q)=>p[0]-q[0]);trailEl.setAttribute("points",trail.map(p=>G.px(p[0],p[1]).join(",")).join(" "));
+    if(dot)dot.remove();dot=G.point(x,A,"hot","("+num(x)+" ; "+num(A)+")")}
+  function choices(list,good){$("e-opts").hidden=false;$("e-opts").innerHTML="";shuffle(list).forEach(([t,v])=>{const b=document.createElement("button");b.className="opt";b.textContent=t;
+    b.onclick=()=>{if(v){b.classList.add("right");[...$("e-opts").children].forEach(z=>z.disabled=true);good()}else{b.classList.add("wrong");b.disabled=true;msg($("e-msg"),"Non. Teste avec le curseur : cette formule donne-t-elle la bonne longueur ?","bad")}};$("e-opts").appendChild(b)})}
+  function run(){$("e-inputs").innerHTML="";$("e-opts").hidden=true;msg($("e-msg"),"","");
+    if(step===0){$("e-cons").textContent="① Bouge le curseur. Quand l'aire est-elle la plus grande ? Puis réponds : quelle est la longueur L en fonction de x ?";
+      choices(M.lOpts,()=>{msg($("e-msg"),"Oui : c'est la contrainte (la clôture) qui donne L.","ok");setTimeout(()=>{step=1;run()},1100)})}
+    else if(step===1){$("e-cons").textContent="② Donc l'aire, en fonction de x, c'est…";
+      choices(M.aOpts,()=>{G.curve(x=>M.a*x*x+M.b*x,"curve ghost",G.under);msg($("e-msg"),"Oui ! La courbe grise, c'est A(x) : une parabole ∩.","ok");setTimeout(()=>{step=2;run()},1100)})}
+    else if(step===2){$("e-cons").textContent="③ Calcule (avec −h et k) la largeur qui donne l'aire maximale, et cette aire.";
+      const box=$("e-inputs");box.innerHTML='<label for="e-xm">x =</label><input type="text" id="e-xm" inputmode="decimal"><label for="e-am">A max =</label><input type="text" id="e-am" inputmode="decimal"><button class="btn" id="e-ok">Vérifier</button>';
+      addSign($("e-xm"));addSign($("e-am"));
+      $("e-ok").onclick=()=>{const x=parseNum($("e-xm").value),A=parseNum($("e-am").value);
+        if(eq(x,M.xm)&&eq(A,M.Am)){G.point(M.xm,M.Am,"ok","S("+M.xm+" ; "+M.Am+")");msg($("e-msg"),"Bravo ! Largeur "+M.xm+" m, longueur "+num(M.L(M.xm))+" m, aire maximale "+M.Am+" m². La largeur, c'est le x du sommet ; l'aire, c'est le y.","ok")}
+        else msg($("e-msg"),"Pas encore. h = b/2a avec a = "+M.a+" et b = "+M.b+" ; la largeur est −h, puis l'aire est A(−h) (ou k).","bad")}}}
+  $("e-x").addEventListener("input",move);$("e-mur").onclick=()=>setMode("mur");$("e-libre").onclick=()=>setMode("libre");setMode("mur");
+})();
+
+/* ======================================================
+   3 · TROUVE L'ÉQUATION
+   ====================================================== */
+(function(){
+  const G=new Graph($("eq-svg"));let P,st,wins=0,last="";
+  const SITS=[
+    ()=>{const a=rand([-1,-2,-0.5]),p=rand([1,2,3]),q=rand([4,5,6,8]);const c=a*p*p+q;if(c<0)return null;
+      return {type:"S",a,txt:`Un jet d'eau atteint sa hauteur maximale de ${q} m à ${p} m du tuyau. Il sort du tuyau à ${num(c)} m de haut (point (0 ; ${num(c)})).`,S:[p,q],pt:[0,c],f:x=>a*(x-p)**2+q,final:canon(a,-p,q)}},
+    ()=>{const a=rand([-1,-0.5]),r1=rand([-2,-1]),r2=rand([2,3,4,6]);const c=a*r1*r2;
+      return {type:"R",a,txt:`Une balle touche le sol en x = ${num(r1)} et en x = ${num(r2)}. Elle passe par le point (0 ; ${num(c)}).`,R:[r1,r2],pt:[0,c],f:x=>a*(x-r1)*(x-r2),final:"f(x) = "+coefStr(a,true)+"(x + "+(-r1)+")(x − "+r2+")"}},
+    ()=>{const a=rand([-1,-2,-0.5]),r2=rand([4,6,8]);const p=r2/2,H=-a*p*p;
+      return {type:"R",a,txt:`Un ballon part du sol en (0 ; 0) et retombe en (${r2} ; 0). Au milieu de sa course, il est à ${num(H)} m de haut (point (${num(p)} ; ${num(H)})).`,R:[0,r2],pt:[p,H],f:x=>a*x*(x-r2),final:"f(x) = "+coefStr(a,true)+"x(x − "+r2+")"}}
+  ];
+  function setup(){let s;do{s=rand(SITS)()}while(!s||s.txt===last);last=s.txt;P=s;st=1;
+    const xs=[0,P.pt[0],...(P.S?[P.S[0]]:P.R)],ys=[0,P.pt[1],...(P.S?[P.S[1]]:[]),P.f((Math.min(...xs)+Math.max(...xs))/2)];
+    G.setWindow(Math.min(...xs)-2,Math.max(...xs)+2,Math.min(-1,...ys)-1,Math.max(...ys)+2);
+    if(P.S)G.point(P.S[0],P.S[1],"hot","S("+num(P.S[0])+" ; "+num(P.S[1])+")");else P.R.forEach(r=>G.point(r,0,"hot","("+num(r)+" ; 0)"));
+    G.point(P.pt[0],P.pt[1],"","("+num(P.pt[0])+" ; "+num(P.pt[1])+")");
+    $("eq-story").textContent=P.txt;$("eq-s2").hidden=true;$("eq-inputs").innerHTML="";msg($("eq-msg"),"","");$("eq-notes").value="";
+    $("eq-opts").innerHTML="";[["Forme canonique a(x + h)² + k","S"],["Forme factorisée a(x − x₁)(x − x₂)","R"],["Forme développée ax² + bx + c","D"]].forEach(([t,v])=>{const b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=()=>form(v,b);$("eq-opts").appendChild(b)})}
+  function form(v,b){if(st!==1)return;
+    if(v===P.type){st=2;b.classList.add("right");[...$("eq-opts").children].forEach(z=>z.disabled=true);
+      const start=P.type==="S"?canon(1,-P.S[0],P.S[1]).replace("f(x) = ","f(x) = a"):("f(x) = a"+(P.R[0]===0?"x":"(x + "+(-P.R[0])+")")+"(x − "+P.R[1]+")");
+      msg($("eq-msg"),(P.type==="S"?"Le sommet est connu → forme canonique : ":"Les points au sol sont connus → forme factorisée : ")+start.replace("a(x","a(x").replace(/a\(x − 0\)/,"ax")+". Il manque a.","info");
+      $("eq-s2").hidden=false;$("eq-inputs").innerHTML='<label for="eq-a">a =</label><input type="text" id="eq-a" inputmode="decimal"><button class="btn" id="eq-ok">Vérifier</button>';addSign($("eq-a"));
+      $("eq-ok").onclick=check;$("eq-a").addEventListener("keydown",e=>{if(e.key==="Enter")check()})}
+    else{b.classList.add("wrong");b.disabled=true;msg($("eq-msg"),v==="D"?"Possible, mais trop long : 3 inconnues a, b, c. Choisis la forme qui utilise ce que l'énoncé te donne.":(v==="S"?"La forme canonique sert quand on connaît le sommet. Ici ?":"La forme factorisée sert quand on connaît les points au sol (racines). Ici ?"),"bad")}}
+  function check(){const v=parseNum($("eq-a").value);
+    if(eq(v,P.a)){wins++;$("eq-score").textContent="Réussies : "+wins;G.curve(P.f,"curve");msg($("eq-msg"),"Exact : a = "+num(P.a)+". "+P.final+". La courbe passe bien par tous les points.","ok")}
+    else msg($("eq-msg"),"Pas encore. Remplace x par "+num(P.pt[0])+" et f(x) par "+num(P.pt[1])+" dans ta forme, puis isole a.","bad")}
+  $("eq-new").onclick=setup;setup();
+})();
+
+})();
+</script>
+</body>
+</html>
