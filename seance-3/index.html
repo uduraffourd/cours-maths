@@ -231,7 +231,7 @@ Graph.prototype.setWindow=function(xmin,xmax,ymin,ymax){
   Object.assign(this,{xmin,xmax,ymin,ymax});["grid","axis","under","curves","guides","hot","points"].forEach(n=>this[n].innerHTML="");
   const L=(g,x1,y1,x2,y2)=>{const l=document.createElementNS(NS,"line");l.setAttribute("x1",x1);l.setAttribute("y1",y1);l.setAttribute("x2",x2);l.setAttribute("y2",y2);g.appendChild(l)};
   const T=(g,x,y,t,an)=>{const e=document.createElementNS(NS,"text");e.setAttribute("x",x);e.setAttribute("y",y);e.setAttribute("text-anchor",an||"middle");e.textContent=t;g.appendChild(e)};
-  const stepOf=r=>{for(const s of [0.5,1,2,5,10,20,25,50,100])if(r/s<=16)return s;return 200};
+  const stepOf=r=>{const p=Math.pow(10,Math.floor(Math.log10(r/16)));for(const m of [1,2,2.5,5,10])if(r/(m*p)<=16)return m*p;return 10*p};
   const gx=stepOf(xmax-xmin),gy=stepOf(ymax-ymin),stx=(xmax-xmin)/gx>10?2*gx:gx,sty=(ymax-ymin)/gy>10?2*gy:gy;
   const near=(v,s)=>Math.abs(v/s-Math.round(v/s))<1e-6;
   for(let x=Math.ceil(xmin/gx)*gx;x<=xmax+1e-9;x+=gx){const p=this.px(x,0)[0];L(this.grid,p,this.P,p,this.W-this.P)}
@@ -240,7 +240,7 @@ Graph.prototype.setWindow=function(xmin,xmax,ymin,ymax){
   L(this.axis,this.P,oy,this.W-this.P+6,oy);L(this.axis,ox,this.W-this.P,ox,this.P-6);
   T(this.axis,this.W-this.P+2,oy-9,"x","end");T(this.axis,ox+11,this.P-2,"y","start");
   for(let x=Math.ceil(xmin/gx)*gx;x<=xmax+1e-9;x+=gx){if(Math.abs(x)<1e-9||!near(x,stx))continue;const p=this.px(x,0)[0];T(this.axis,p,oy+17,frac(x))}
-  for(let y=Math.ceil(ymin/gy)*gy;y<=ymax+1e-9;y+=gy){if(Math.abs(y)<1e-9||!near(y,sty))continue;const p=this.px(0,y)[1];T(this.axis,ox-7,p+4,frac(y),"end")}
+  for(let y=Math.ceil(ymin/gy)*gy;y<=ymax+1e-9;y+=gy){if(Math.abs(y)<1e-9||!near(y,sty))continue;const p=this.px(0,y)[1];T(this.axis,ox-7,p+4,Math.abs(y)>=10000?String(y).replace(/\B(?=(\d{3})+(?!\d))/g," ").replace("-","−"):frac(y),"end")}
   T(this.axis,ox-7,oy+16,"0","end");
 };
 Graph.prototype.px=function(x,y){const s=this.W-2*this.P;return [this.P+(x-this.xmin)/(this.xmax-this.xmin)*s,this.W-this.P-(y-this.ymin)/(this.ymax-this.ymin)*s]};
@@ -268,28 +268,38 @@ function line(G,x1,y1,x2,y2,cls,layer){const [a,b]=G.px(x1,y1),[c,d]=G.px(x2,y2)
    ====================================================== */
 (function(){
   const STORIES={
-    A:{txt:"Ballon : h(x) = −x² + 4x + 5 (x et h en mètres)",a:-1,b:4,c:5,win:[-2,6,-2,10],dom:[0,5]},
-    B:{txt:"Dauphin : y = −2x² + 7x − 5 (en mètres)",a:-2,b:7,c:-5,win:[-0.5,3.5,-1,2],dom:[1,2.5]},
-    C:{txt:"Entreprise : B(x) = −x² + 40x − 100 (x pièces, B en €)",a:-1,b:40,c:-100,win:[-4,44,-150,350],dom:[0,40]},
-    D:{txt:"Objet lancé : h(t) = −16t² + 128t (t en secondes, h en mètres)",a:-16,b:128,c:0,win:[-1,9,-40,300],dom:[0,8]},
-    E:{txt:"Cinéma : profit P(x) = x² − 550x − 105 000 (x spectateurs, P en €)",a:1,b:-550,c:-105000,win:[-200,800,-200000,150000],dom:[0,800]}
+    A:{txt:"Ballon : h(x) = −x² + 4x + 5 (x = distance en m, h = hauteur en m)",a:-1,b:4,c:5,win:[-2,6,-2,10],dom:[0,5],F:"h(x)",Fn:"h",X:"x",xN:"la distance",yN:"la hauteur",dv:3,ln:[1,1],expr:"−x² + 4x + 5"},
+    B:{txt:"Dauphin : f(x) = −2x² + 7x − 5 (x et f(x) en mètres)",a:-2,b:7,c:-5,win:[-0.5,3.5,-1,2],dom:[1,2.5],F:"f(x)",Fn:"f",X:"x",xN:"la distance",yN:"la hauteur",dv:1},
+    C:{txt:"Entreprise : B(x) = −x² + 40x − 100 (x pièces, B en €)",a:-1,b:40,c:-100,win:[-4,44,-150,350],dom:[0,40],F:"B(x)",Fn:"B",X:"x",xN:"le nombre de pièces",yN:"le bénéfice",dv:10},
+    D:{txt:"Objet lancé : h(t) = −16t² + 128t (t en secondes, h en mètres)",a:-16,b:128,c:0,win:[-1,9,-40,300],dom:[0,8],F:"h(t)",Fn:"h",X:"t",xN:"le temps",yN:"la hauteur",dv:3},
+    E:{txt:"Cinéma : profit P(x) = x² − 550x − 105 000 (x spectateurs, P en €)",a:1,b:-550,c:-105000,win:[-200,800,-200000,150000],dom:[0,800],F:"P(x)",Fn:"P",X:"x",xN:"le nombre de spectateurs",yN:"le profit",dv:100}
   };
-  const CH={val:"Remplacer x par la valeur : f(…)",xS:"Le x du sommet : −h",yS:"Le y du sommet : k",rac:"Les racines : f(x) = 0",dep:"Le départ : f(0) = c",niv:"Résoudre f(x) = une valeur",des:"Entre les 2 solutions de f(x) = valeur",dro:"L'intersection avec une droite"};
+  /* Les choix sont écrits avec la fonction, la variable et le nombre de la question */
+  function label(k,s,v){const V=num(v);return {
+    val:"Calculer "+s.Fn+"("+V+")",
+    xS:"Le "+s.X+" du sommet ("+s.xN+") : "+s.X+" = −h",
+    yS:"Le y du sommet ("+s.yN+") : k",
+    rac:"Résoudre "+s.F+" = 0",
+    dep:"Calculer "+s.Fn+"(0)",
+    niv:"Résoudre "+s.F+" = "+V,
+    des:"Les "+s.X+" entre les 2 solutions de "+s.F+" = "+V,
+    dro:"Résoudre "+(s.expr||s.F)+" = x + 1"}[k]}
   const BANK=[
     {s:"A",q:"Quelle est la hauteur maximale du ballon ?",t:"yS",r:"La hauteur maximale est k = 9 m."},
     {s:"A",q:"À quelle distance le ballon est-il le plus haut ?",t:"xS",r:"x = −h = 2 m : il est le plus haut à 2 m."},
     {s:"A",q:"À quelle distance le ballon retombe-t-il au sol ?",t:"rac",r:"h(x) = 0 → x = −1 ou x = 5. On garde 5 m (−1 est avant le lancer)."},
     {s:"A",q:"À quelle hauteur le ballon est-il lancé ?",t:"dep",r:"Au départ x = 0 : h(0) = 5 m. Ce n'est pas le sommet !"},
     {s:"A",q:"À quelles distances le ballon est-il à 8 m de haut ?",t:"niv",lv:8,r:"−x² + 4x + 5 = 8 → x = 1 m (en montant) et x = 3 m (en descendant)."},
-    {s:"A",q:"Sur quelle distance le ballon est-il au-dessus de 8 m ?",t:"des",lv:8,r:"Au-dessus entre 1 m et 3 m, donc sur 2 m."},
-    {s:"A",q:"Le ballon tombe sur une pente d'équation y = x + 1. En quel point ?",t:"dro",ln:[1,1],r:"−x² + 4x + 5 = x + 1 → x = 4 → y = 5 : le point (4 ; 5)."},
-    {s:"B",q:"En quels points le dauphin sort-il et rentre-t-il dans l'eau ?",t:"rac",r:"y = 0 → x = 1 et x = 2,5 : il sort en (1 ; 0) et rentre en (2,5 ; 0)."},
+    {s:"A",q:"Sur quelle distance le ballon est-il au-dessus de 8 m ?",t:"des",lv:8,r:"Au-dessus entre 1 m et 3 m, donc sur 3 − 1 = 2 m."},
+    {s:"A",q:"À 3 m du lanceur, à quelle hauteur est le ballon ?",t:"val",x0:3,r:"On connaît x = 3 : h(3) = −9 + 12 + 5 = 8 m."},
+    {s:"A",q:"Le ballon tombe sur une pente d'équation y = x + 1. En quel point ?",t:"dro",r:"−x² + 4x + 5 = x + 1 → x = 4 → y = 5 : le point (4 ; 5)."},
+    {s:"B",q:"En quels points le dauphin sort-il et rentre-t-il dans l'eau ?",t:"rac",r:"f(x) = 0 → x = 1 et x = 2,5 : il sort en (1 ; 0) et rentre en (2,5 ; 0)."},
     {s:"B",q:"Quelle est la hauteur maximale du saut ?",t:"yS",r:"k = −Δ/4a = −9/(−8) = 1,125 m."},
     {s:"B",q:"Un ballon est suspendu à 1 m de haut. Où le dauphin le touche-t-il ?",t:"niv",lv:1,r:"−2x² + 7x − 5 = 1 → x = 1,5 (en montant) et x = 2 (en descendant)."},
     {s:"B",q:"À quelle distance horizontale le dauphin est-il le plus haut ?",t:"xS",r:"x = −h = 1,75 m."},
     {s:"C",q:"Combien de pièces faut-il produire pour un bénéfice maximal ?",t:"xS",r:"x = −h = 20 pièces. (La réponse est un nombre de pièces, pas des euros.)"},
     {s:"C",q:"Quel est le bénéfice maximal ?",t:"yS",r:"k = 300 € (pour 20 pièces)."},
-    {s:"C",q:"Entre combien de pièces l'entreprise fait-elle un bénéfice (B > 0) ?",t:"rac",r:"B(x) = 0 → x ≈ 2,7 et x ≈ 37,3 : bénéfice positif entre 3 et 37 pièces."},
+    {s:"C",q:"Entre combien de pièces l'entreprise fait-elle un bénéfice (B > 0) ?",t:"des",lv:0,r:"B(x) = 0 → x ≈ 2,7 et x ≈ 37,3. B > 0 entre les deux : de 3 à 37 pièces."},
     {s:"C",q:"Pour combien de pièces le bénéfice dépasse-t-il 200 € ?",t:"des",lv:200,r:"B(x) = 200 → x = 10 ou x = 30 : entre 10 et 30 pièces."},
     {s:"C",q:"Que se passe-t-il si l'entreprise ne produit rien ?",t:"dep",r:"B(0) = −100 € : une perte de 100 €."},
     {s:"D",q:"Quelle hauteur l'objet atteint-il après 7 secondes ?",t:"val",x0:7,r:"On connaît t = 7 : h(7) = 128·7 − 16·7² = 896 − 784 = 112 m."},
@@ -316,19 +326,25 @@ function line(G,x1,y1,x2,y2,cls,layer){const [a,b]=G.px(x1,y1),[c,d]=G.px(x2,y2)
     if(item.t==="val"){const y=f(item.x0);line(G,item.x0,0,item.x0,y);G.point(item.x0,y,"ok","("+num(item.x0)+" ; "+num(y)+")")}
     if(item.t==="niv"||item.t==="des"){line(G,G.xmin,item.lv,G.xmax,item.lv);const D=s.b*s.b-4*s.a*(s.c-item.lv);const r=[(-s.b+Math.sqrt(D))/(2*s.a),(-s.b-Math.sqrt(D))/(2*s.a)].sort((p,q)=>p-q);
       r.forEach(x=>G.point(x,item.lv,"ok","x = "+num(x)));if(item.t==="des"){const l=line(G,r[0],0,r[1],0,"axe");l.style.strokeWidth=8;l.style.strokeDasharray="none"}}
-    if(item.t==="dro"){const [m,q]=item.ln;line(G,G.xmin,m*G.xmin+q,G.xmax,m*G.xmax+q);G.point(4,5,"ok","(4 ; 5)")}
+    if(item.t==="dro"){const [m,q]=STORIES[item.s].ln;line(G,G.xmin,m*G.xmin+q,G.xmax,m*G.xmax+q);G.point(4,5,"ok","(4 ; 5)")}
   }
   function load(){
     if(i>=order.length){order=shuffle(BANK);i=0}item=order[i++];st=1;clean=true;draw();
     $("q-story").textContent=STORIES[item.s].txt;$("q-q").textContent="« "+item.q+" »";$("q-next").hidden=true;msg($("q-msg"),"","");
-    $("q-opts").innerHTML="";shuffle(Object.keys(CH)).forEach(k=>{const b=document.createElement("button");b.className="opt";b.textContent=CH[k];b.onclick=()=>pick(k,b);$("q-opts").appendChild(b)});
+    const s=STORIES[item.s],v=item.lv??item.x0??s.dv,seen=new Set();$("q-opts").innerHTML="";
+    const keys=["val","xS","yS","rac","dep","niv","des"].concat(s.ln?["dro"]:[]);
+    [item.t,...shuffle(keys.filter(k=>k!==item.t))].map(k=>[k,label(k,s,v)]).filter(([k,t])=>!seen.has(t)&&seen.add(t)).sort(()=>Math.random()-.5)
+      .forEach(([k,t])=>{const b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=()=>pick(k,b);$("q-opts").appendChild(b)});
   }
   function pick(k,b){
     if(st!==1)return;
     if(k===item.t){st=2;b.classList.add("right");[...$("q-opts").children].forEach(x=>x.disabled=true);done++;if(clean)ok++;$("q-score").textContent="Du premier coup : "+ok+" / "+done;
       reveal();msg($("q-msg"),(clean?"Bien vu ! ":"Oui. ")+item.r,"ok");$("q-next").hidden=false}
     else{clean=false;b.classList.add("wrong");b.disabled=true;
-      const hint={val:"Ça sert quand on connaît x (un temps, une distance) et qu'on cherche y.",xS:"Ça donnerait un x (une distance, une quantité).",yS:"Ça donnerait un y (une hauteur, un prix).",rac:"Ça donne les x où la hauteur vaut 0.",dep:"Ça donne la valeur au départ, quand x = 0.",niv:"Ça donne les x pour une hauteur précise.",des:"Ça donne une zone où la courbe est plus haute qu'une valeur.",dro:"Ça sert quand il y a une deuxième équation (une pente, une droite)."}[k];
+      let hint={val:"Ça sert quand on connaît x (un temps, une distance) et qu'on cherche y.",xS:"Ça donnerait un x (une distance, une quantité).",yS:"Ça donnerait un y (une hauteur, un prix).",rac:"Ça donne les x où la hauteur vaut 0.",dep:"Ça donne la valeur au départ, quand x = 0.",niv:"Ça donne les x pour une hauteur précise.",des:"Ça donne une zone où la courbe est plus haute qu'une valeur.",dro:"Ça sert quand il y a une deuxième équation (une pente, une droite)."}[k];
+      if(item.t==="des"&&(k==="niv"||k==="rac"))hint="Presque ! Ça donne seulement les 2 bornes. La question demande toute la zone : les x entre les deux.";
+      if(item.t==="niv"&&k==="val")hint="Piège : "+item.lv+" est une valeur de y (une hauteur), pas de x. On ne remplace pas x par "+item.lv+".";
+      if(item.t==="des"&&k==="val")hint="Piège : "+num(item.lv)+" est une valeur de y, pas de x.";
       msg($("q-msg"),"Non. "+hint+" Relis : la question demande-t-elle un x ou un y ?","bad")}
   }
   $("q-next").onclick=load;load();
