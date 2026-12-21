@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Le niveau de l'eau</title>
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1d1f24; --muted:#6b6f78; --line:#e3e1da;
+  --grid:#ecebe5; --axis:#555a63; --accent:#2f5bd3; --accent-soft:#e4ebfb;
+  --ok:#1f8a4c; --ok-soft:#e2f4ea; --bad:#c2412d; --bad-soft:#fbe7e3; --curve:#2f5bd3; --curve2:#c0559a;
+  --hot:#e08a1e; --hot-soft:#fbeedd; --ghost:#b9bdc6; --water:#d8e8f8; --sel:#1f8a4c;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#16181c; --card:#1f2228; --ink:#eceef2; --muted:#9aa0aa; --line:#30343c;
+    --grid:#2a2e35; --axis:#a9aeb7; --accent:#7f9cf5; --accent-soft:#263255;
+    --ok:#5cc98a; --ok-soft:#1d3a2a; --bad:#f08470; --bad-soft:#41241f; --curve:#7f9cf5; --curve2:#e08cc4;
+    --hot:#f0a54a; --hot-soft:#3d2e1a; --ghost:#5a5f69; --water:#1c2d40; --sel:#5cc98a;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:28px;margin:0;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:15px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.score{margin-left:auto;font-weight:700;color:var(--muted)}
+.consigne{font-size:22px;font-weight:700;padding:14px 16px;border-radius:12px;background:var(--hot-soft);border-left:5px solid var(--hot);margin:8px 0 14px;font-family:"Cambria Math","Times New Roman",serif}
+.step{font-weight:700;color:var(--muted);font-size:14px;margin-top:14px}
+.step.done{color:var(--ok)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+@media (max-width:480px){.opts{grid-template-columns:1fr}}
+.opt{font:inherit;font-size:17px;font-weight:600;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left;font-family:"Cambria Math","Times New Roman",serif}
+.opt:disabled{cursor:default}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.bad{background:var(--bad-soft);color:var(--bad)}
+.msg.info{background:var(--accent-soft);color:var(--ink)}
+.msg:empty{display:none}
+button.btn{font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;border:none;background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+input[type=text]{font:inherit;font-size:19px;width:170px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=text]:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.hint{color:var(--muted);font-size:15px}
+.helpbox{padding:10px 12px;border-radius:10px;background:var(--hot-soft);font-size:16px;margin-top:8px;font-variant-numeric:tabular-nums}
+.math{font-family:"Cambria Math","Times New Roman",serif}
+/* tableau de signes */
+table.ts{border-collapse:collapse;margin-top:8px;font-family:"Cambria Math","Times New Roman",serif;font-size:19px;width:100%}
+table.ts td{border-top:1.5px solid var(--axis);text-align:center;padding:6px 2px;min-width:34px}
+table.ts tr:first-child td{border-top:none}
+table.ts td.lab{border-right:1.5px solid var(--axis);text-align:left;padding-right:10px;white-space:nowrap;font-weight:700}
+table.ts td.pt{color:var(--muted);width:30px}
+table.ts td.bar{background:linear-gradient(90deg,transparent 42%,var(--axis) 42%,var(--axis) 46%,transparent 46%,transparent 54%,var(--axis) 54%,var(--axis) 58%,transparent 58%)}
+.sc{font:inherit;font-weight:800;font-size:19px;min-width:46px;padding:6px 8px;border-radius:9px;border:1.5px dashed var(--ghost);background:var(--bg);color:var(--ink);cursor:pointer}
+.sc.set{border-style:solid;border-color:var(--line)}
+.sc.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.sc.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+/* téléphone : tableau compact, jamais plus large que l'écran */
+.tsw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.ts .ls{display:none}
+.tsleg{display:none;font-size:16px;margin-top:8px}
+@media (max-width:520px){
+  .wrap{padding:14px 8px 30px}
+  .card{padding:12px}
+  .consigne{font-size:19px;padding:10px 12px}
+  table.ts{font-size:15px}
+  table.ts td{padding:5px 1px;min-width:0}
+  table.ts td.lab{padding-right:5px;font-size:14px}
+  table.ts td.pt{width:auto;font-size:14px}
+  table.ts .lf{display:none} table.ts .ls{display:inline} .tsleg{display:block}
+  .sc{min-width:34px;padding:6px 4px;font-size:18px}
+}
+/* graphes */
+svg.graph{width:100%;height:auto;display:block;touch-action:manipulation;user-select:none}
+.g-grid line{stroke:var(--grid);stroke-width:1}
+.g-axis line{stroke:var(--axis);stroke-width:1.6}
+.g-axis text{fill:var(--muted);font-size:13px;font-family:inherit}
+.curve{fill:none;stroke:var(--curve);stroke-width:3}
+.curve2{fill:none;stroke:var(--curve2);stroke-width:3}
+.water{fill:var(--water);opacity:.7}
+.lbl{font-size:16px;font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:5px;font-family:"Cambria Math","Times New Roman",serif}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle;background:currentColor}
+/* droite des réels */
+svg.nl{width:100%;height:auto;display:block;user-select:none;touch-action:manipulation;margin-top:6px}
+svg.nl .seg{stroke:var(--ghost);stroke-width:10;stroke-linecap:round;cursor:pointer}
+svg.nl .seg.on{stroke:var(--sel)}
+svg.nl .hit{stroke:transparent;stroke-width:34;cursor:pointer}
+svg.nl circle{stroke:var(--ink);stroke-width:2.2;cursor:pointer}
+svg.nl text{fill:var(--ink);font-size:15px;font-weight:700;font-family:inherit}
+.anchor{margin-top:16px;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--accent);font-weight:600}
+textarea{width:100%;min-height:110px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical;margin-top:6px}
+@media (max-width:520px){svg.graph .g-axis text{font-size:18px} svg.graph text.lbl{font-size:19px}}
+/* téléphone, onglet 3 : le graphe passe en haut et reste visible pendant les étapes */
+@media (max-width:860px){
+  #t3 .grid2>.card:last-child{order:-1;position:sticky;top:0;z-index:2;align-self:start;padding:6px 8px;box-shadow:0 4px 10px rgba(0,0,0,.12)}
+  #t3-graph{max-width:min(270px,100%);margin:0 auto}
+  #t3 .legend{font-size:13px;margin-top:2px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Le niveau de l'eau</h1>
+  <span class="sub">Séance 4 · Inéquations du second degré. Résoudre, c'est chercher où la courbe est au-dessus ou en dessous de l'eau.</span>
+</header>
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" data-tab="t1" aria-selected="true">1 · Sans fraction</button>
+  <button class="tab" role="tab" data-tab="t2" aria-selected="false">2 · Avec fraction</button>
+  <button class="tab" role="tab" data-tab="t3" aria-selected="false">3 · Deux courbes</button>
+</div>
+
+<!-- ============ ONGLET 1 ============ -->
+<section id="t1">
+  <div class="grid2">
+    <div class="card">
+      <div class="row"><b>Résous l'inéquation</b><span class="score" id="t1-score">0 réussie</span></div>
+      <div class="consigne" id="t1-q"></div>
+      <div id="t1-steps"></div>
+      <div class="step">Brouillon</div><textarea placeholder="Écris tes calculs ici (Δ, racines…)"></textarea>
+    </div>
+    <div class="card">
+      <div id="t1-graph-wrap" hidden>
+        <b>Le graphe confirme</b>
+        <div class="hint">L'axe Ox est le niveau de l'eau. Le signe, c'est l'altitude : au-dessus (+) ou en dessous (−).</div>
+        <svg class="graph" id="t1-graph" viewBox="0 0 520 520"></svg>
+      </div>
+      <div id="t1-graph-wait" class="hint">Le graphe apparaîtra quand ton tableau de signes sera juste. D'abord le calcul, ensuite on vérifie avec le dessin.</div>
+      <div class="anchor">Les 4 étapes du cours : ① annuler un membre ② chercher les racines ③ tableau de signes ④ écrire S.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ONGLET 2 ============ -->
+<section id="t2" hidden>
+  <div class="grid2">
+    <div class="card">
+      <div class="row"><b>Inéquation fractionnaire</b><span class="score" id="t2-score"></span></div>
+      <div class="consigne" id="t2-q"></div>
+      <div id="t2-steps"></div>
+      <div class="step">Brouillon</div><textarea placeholder="Écris tes calculs ici (Δ, racines…)"></textarea>
+    </div>
+    <div class="card">
+      <b>Le piège à éviter</b>
+      <p>On ne fait <b>jamais</b> de produit en croix et on ne multiplie jamais par le dénominateur. Le dénominateur peut être négatif : multiplier par lui peut changer le sens de l'inégalité, sans qu'on le voie.</p>
+      <p>On ramène tout d'un côté (… &lt; 0), on met au même dénominateur, et c'est le <b>tableau de signes</b> qui décide.</p>
+      <div class="anchor">Valeur interdite = double barre ‖ dans le tableau, et jamais dans S (crochet toujours ouvert).</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ONGLET 3 ============ -->
+<section id="t3" hidden>
+  <div class="grid2">
+    <div class="card">
+      <div class="row"><b>Résous graphiquement</b><span class="score" id="t3-score">0 réussie</span></div>
+      <div class="consigne" id="t3-q"></div>
+      <div id="t3-steps"></div>
+      <div class="step">Brouillon</div><textarea placeholder="Écris tes calculs ici (Δ, racines…)"></textarea>
+    </div>
+    <div class="card">
+      <svg class="graph" id="t3-graph" viewBox="0 0 520 520"></svg>
+      <div class="legend" id="t3-legend"></div>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+"use strict";
+/* ---------- utilitaires ---------- */
+const $=id=>document.getElementById(id);
+const M="−";
+const fmt=n=>{n=Math.round(n*1000)/1000;const s=String(Math.abs(n)).replace(".",",");return (n<0?M:"")+s};
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const OPS={"<":(v)=>v<-1e-9,">":(v)=>v>1e-9,"≤":(v)=>v<=1e-9,"≥":(v)=>v>=-1e-9};
+const OPNAME={"<":"<","≤":"≤",">":">","≥":"≥"};
+function poly(a,b,c){ // ax²+bx+c joliment
+  const t=[];
+  if(a){t.push((a===1?"":a===-1?M:fmt(a))+"x²")}
+  if(b){const s=Math.abs(b)===1?"":fmt(Math.abs(b));t.push((t.length?(b<0?" "+M+" ":" + "):(b<0?M:""))+s+"x")}
+  if(c||!t.length){t.push(t.length?(c<0?" "+M+" ":" + ")+fmt(Math.abs(c)):fmt(c))}
+  return t.join("");
+}
+function parseNums(s){
+  s=s.replace(/−/g,"-").replace(/et/gi,";").trim();
+  if(!s) return [];
+  return s.split(/[;\s]+/).filter(Boolean).map(t=>{
+    t=t.replace(",",".");
+    if(/^-?\d+\/\d+$/.test(t)){const [p,q]=t.split("/");return Number(p)/Number(q)}
+    return Number(t)});
+}
+const sameSet=(a,b)=>{if(a.some(isNaN))return false;const A=[...new Set(a.map(x=>Math.round(x*1000)))].sort((x,y)=>x-y),B=[...new Set(b.map(x=>Math.round(x*1000)))].sort((x,y)=>x-y);return A.length===B.length&&A.every((v,i)=>v===B[i])};
+
+/* ---------- ensembles solutions : « unités » = seg0, pt0, seg1, pt1, …, segN ---------- */
+function unitsOf(pts,forb,truth){ // truth(x) -> bool ; forb = valeurs interdites
+  const u=[];
+  for(let i=0;i<=pts.length;i++){
+    const lo=i===0?pts[0]-10:pts[i-1], hi=i===pts.length?pts[pts.length-1]+10:pts[i];
+    u.push(pts.length?truth((lo+hi)/2):truth(0));
+    if(i<pts.length) u.push(forb.includes(pts[i])?false:truth(pts[i]));
+  }
+  return u;
+}
+function fmtUnits(pts,u){
+  if(!pts.length) return u[0]?"ℝ":"∅";
+  if(u.every(x=>x)) return "ℝ";
+  if(u.every(x=>!x)) return "∅";
+  const parts=[];let i=0;
+  while(i<u.length){
+    if(!u[i]){i++;continue}
+    let j=i;while(j+1<u.length&&u[j+1])j++;
+    // unité i..j
+    const isPt=k=>k%2===1, ptVal=k=>pts[(k-1)/2];
+    if(i===j&&isPt(i)){parts.push("{"+fmt(ptVal(i))+"}")}
+    else{
+      const lo=i===0?"]"+M+"∞":(isPt(i)?"["+fmt(ptVal(i)):"]"+fmt(pts[i/2-1]));
+      const hi=j===u.length-1?"+∞[":(isPt(j)?fmt(ptVal(j))+"]":fmt(pts[j/2])+"[");
+      parts.push(lo+" ; "+hi);
+    }
+    i=j+1;
+  }
+  return parts.join(" ∪ ");
+}
+function sOptions(pts,forb,u){
+  const good=fmtUnits(pts,u);
+  const cand=[];
+  // 1) crochets inversés aux racines
+  cand.push(fmtUnits(pts,u.map((v,k)=>k%2===1&&!forb.includes(pts[(k-1)/2])?!v:v)));
+  // 2) mauvais côté (complément)
+  cand.push(fmtUnits(pts,u.map((v,k)=>k%2===1&&forb.includes(pts[(k-1)/2])?false:!v)));
+  // 3) valeur interdite incluse
+  if(forb.length) cand.push(fmtUnits(pts,u.map((v,k)=>k%2===1&&forb.includes(pts[(k-1)/2])?(u[k-1]||u[k+1]):v)));
+  // 4) crochet fermé sur l'infini
+  if(good.includes("∞")) cand.push(good.replace("]"+M+"∞","["+M+"∞").replace("+∞[","+∞]"));
+  // 5) complément avec mêmes crochets aux racines
+  cand.push(fmtUnits(pts,u.map((v,k)=>k%2===0?!v:v)));
+  cand.push(good.includes("∪")?good.replace(/ ∪ /g," ∩ "):"ℝ");
+  cand.push("∅");
+  const out=[good];
+  for(const c of cand){if(!out.includes(c))out.push(c);if(out.length===4)break}
+  return {good,opts:shuffle(out)};
+}
+
+/* ---------- graphe SVG ---------- */
+function Graph(svg,xmin,xmax,ymin,ymax){
+  this.svg=svg;this.W=520;this.P=28;Object.assign(this,{xmin,xmax,ymin,ymax});
+  svg.innerHTML="";
+  const ns="http://www.w3.org/2000/svg";
+  this.el=(tag,attrs,parent)=>{const e=document.createElementNS(ns,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e};
+  this.bg=this.el("g",{});this.layer=this.el("g",{});
+  const g=this.el("g",{class:"g-grid"},this.bg);
+  const sx=(xmax-xmin)>14?2:1, sy=(ymax-ymin)>16?2:1;
+  for(let x=Math.ceil(xmin);x<=xmax;x++){const [X]=this.px(x,0);this.el("line",{x1:X,x2:X,y1:this.P,y2:this.W-this.P},g)}
+  for(let y=Math.ceil(ymin);y<=ymax;y++){const [,Y]=this.px(0,y);this.el("line",{x1:this.P,x2:this.W-this.P,y1:Y,y2:Y},g)}
+  const a=this.el("g",{class:"g-axis"},this.bg);
+  const [X0,Y0]=this.px(0,0);
+  if(ymin<=0&&ymax>=0){this.el("line",{x1:this.P,x2:this.W-this.P,y1:Y0,y2:Y0},a);
+    for(let x=Math.ceil(xmin);x<=xmax;x++){if(x===0||x%sx)continue;const [X]=this.px(x,0);const t=this.el("text",{x:X,y:Math.min(Y0+16,this.W-6),"text-anchor":"middle"},a);t.textContent=fmt(x)}}
+  if(xmin<=0&&xmax>=0){this.el("line",{x1:X0,x2:X0,y1:this.P,y2:this.W-this.P},a);
+    for(let y=Math.ceil(ymin);y<=ymax;y++){if(y===0||y%sy)continue;const [,Y]=this.px(0,y);const t=this.el("text",{x:X0-6,y:Y+4,"text-anchor":"end"},a);t.textContent=fmt(y)}}
+}
+Graph.prototype.px=function(x,y){const s=this.W-2*this.P;return [this.P+(x-this.xmin)/(this.xmax-this.xmin)*s,this.W-this.P-(y-this.ymin)/(this.ymax-this.ymin)*s]};
+Graph.prototype.unpx=function(X,Y){const s=this.W-2*this.P;return [this.xmin+(X-this.P)/s*(this.xmax-this.xmin),this.ymin+(this.W-this.P-Y)/s*(this.ymax-this.ymin)]};
+Graph.prototype.path=function(f,cls,parent){
+  let d="",pen=false;
+  for(let i=0;i<=400;i++){const x=this.xmin+(this.xmax-this.xmin)*i/400,y=f(x);
+    if(!isFinite(y)||y<this.ymin-50||y>this.ymax+50){pen=false;continue}
+    const [X,Y]=this.px(x,Math.max(this.ymin-1,Math.min(this.ymax+1,y)));d+=(pen?"L":"M")+X.toFixed(1)+" "+Y.toFixed(1);pen=true}
+  const clip=this.clipId||(this.clipId="c"+Math.random().toString(36).slice(2));
+  if(!this.svg.querySelector("#"+clip)){const cp=this.el("clipPath",{id:clip});this.el("rect",{x:this.P,y:this.P,width:this.W-2*this.P,height:this.W-2*this.P},cp)}
+  return this.el("path",{d,class:cls,"clip-path":"url(#"+clip+")"},parent||this.layer);
+};
+Graph.prototype.svgPoint=function(ev){const r=this.svg.getBoundingClientRect();return [(ev.clientX-r.left)/r.width*this.W,(ev.clientY-r.top)/r.height*this.W]};
+
+/* ---------- briques d'étapes ---------- */
+function stepBox(parent,title){
+  const d=document.createElement("div");
+  d.innerHTML=`<div class="step">${title}</div><div class="body"></div><div class="msg"></div>`;
+  parent.appendChild(d);
+  const msg=d.querySelector(".msg");
+  return {el:d,body:d.querySelector(".body"),
+    say:(t,k)=>{msg.className="msg "+(k||"info");msg.innerHTML=t},
+    done:()=>d.querySelector(".step").classList.add("done")};
+}
+function hintBtn(box,html){
+  const b=document.createElement("button");b.className="btn ghost";b.textContent="Indice";b.style.marginTop="6px";box.body.appendChild(b);
+  b.onclick=()=>{b.remove();const h=document.createElement("div");h.className="helpbox";h.innerHTML=html;box.body.appendChild(h)};
+}
+function choiceStep(box,opts,good,onOk,whyWrong){
+  const wrap=document.createElement("div");wrap.className="opts";box.body.appendChild(wrap);
+  opts.forEach(o=>{const b=document.createElement("button");b.className="opt";b.innerHTML=o;wrap.appendChild(b);
+    b.onclick=()=>{
+      if(o===good){b.classList.add("right");wrap.querySelectorAll("button").forEach(x=>x.disabled=true);box.say("Juste.","ok");box.done();onOk()}
+      else{b.classList.add("wrong");b.disabled=true;box.say(whyWrong?whyWrong(o):"Non. Relis et réessaie.","bad")}
+    }});
+}
+function inputStep(box,label,check,onOk,help,noneBtn){
+  box.body.innerHTML+=`<div class="row"><label class="math">${label}</label><input type="text" inputmode="decimal" placeholder="ex. ${M}3 ; 1"><button class="btn ghost pm" title="ajouter un signe moins">±</button><button class="btn val">Valider</button>${noneBtn?'<button class="btn ghost none">Aucune</button>':""}${help?'<button class="btn ghost hlp">Aide</button>':""}</div><div class="hint">Sépare les valeurs par « ; ». Virgules (2,5) et fractions (7/2) acceptées. Le bouton ± ajoute un signe moins.</div>`;
+  const inp=box.body.querySelector("input"),btn=box.body.querySelector(".val");
+  box.body.querySelector(".pm").onclick=()=>{const p=inp.selectionStart??inp.value.length;inp.value=inp.value.slice(0,p)+"−"+inp.value.slice(p);inp.focus();inp.setSelectionRange(p+1,p+1)};
+  const go=(vals)=>{const r=check(vals);
+    if(r===true){inp.disabled=true;box.body.querySelectorAll("button").forEach(x=>x.disabled=true);box.say("Juste.","ok");box.done();onOk()}
+    else box.say(r,"bad")};
+  btn.onclick=()=>go(parseNums(inp.value));
+  inp.onkeydown=e=>{if(e.key==="Enter")btn.click()};
+  if(noneBtn) box.body.querySelector(".none").onclick=()=>go([]);
+  if(help) box.body.querySelector(".hlp").onclick=()=>{if(!box.body.querySelector(".helpbox")){const h=document.createElement("div");h.className="helpbox";h.innerHTML=help;box.body.appendChild(h)}};
+  setTimeout(()=>inp.focus(),50);
+}
+/* tableau de signes : rows = [{label, signs:[…unités…] , fixed:{k:'0'|'‖'|''}}] ; l'élève clique les cases d'intervalles */
+function signTable(box,pts,rows,onOk){
+  const tbl=document.createElement("table");tbl.className="ts";
+  let h=`<tr><td class="lab">x</td><td class="pt">${M}∞</td>`;
+  pts.forEach((p,i)=>{h+=`<td></td><td class="pt">${fmt(p)}</td>`});
+  h+=`<td></td><td class="pt">+∞</td></tr>`;
+  rows.forEach((r,ri_)=>{
+    const sh=r.label.includes(" = ")?r.label.split(" = ")[0]:null; // sur téléphone : « N », « D », formule en légende
+    h+=`<tr><td class="lab">${sh?`<span class="lf">${r.label}</span><span class="ls">${sh}</span>`:r.label}</td><td></td>`;
+    for(let k=0;k<r.signs.length;k++){
+      if(k%2===0) h+=`<td><button class="sc" data-r="${ri_}" data-k="${k}">?</button></td>`;
+      else{const f=r.fixed[k];h+=f==="‖"?`<td class="bar"></td>`:`<td>${f||""}</td>`}
+    }
+    h+=`<td></td></tr>`;
+  });
+  tbl.innerHTML=h;const leg=rows.filter(r=>r.label.includes(" = ")).map(r=>r.label).join(" &nbsp;·&nbsp; ");
+  if(leg){const l=document.createElement("div");l.className="tsleg math";l.innerHTML=leg;box.body.appendChild(l)}
+  const wrap=document.createElement("div");wrap.className="tsw";wrap.appendChild(tbl);box.body.appendChild(wrap);
+  const btn=document.createElement("button");btn.className="btn";btn.textContent="Vérifier le tableau";btn.style.marginTop="10px";box.body.appendChild(btn);
+  tbl.querySelectorAll(".sc").forEach(b=>b.onclick=()=>{b.textContent=b.textContent==="+"?M:"+";b.classList.add("set");b.classList.remove("wrong","right")});
+  btn.onclick=()=>{
+    let bad=0,empty=0;
+    tbl.querySelectorAll(".sc").forEach(b=>{const r=rows[b.dataset.r],k=+b.dataset.k;
+      if(b.textContent==="?"){empty++;return}
+      const want=r.signs[k]?"+":M;
+      if(b.textContent===want)b.classList.add("right");else{b.classList.add("wrong");bad++}});
+    if(empty){box.say("Il reste des cases « ? ». Clique pour mettre + ou −.","bad");return}
+    if(bad){box.say(`${bad} case${bad>1?"s":""} fausse${bad>1?"s":""} (en rouge). `+(rows[0].tip||""),"bad");return}
+    tbl.querySelectorAll(".sc").forEach(b=>b.disabled=true);btn.disabled=true;box.say("Tableau juste.","ok");box.done();onOk();
+  };
+}
+
+/* ---------- onglets ---------- */
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.setAttribute("aria-selected",x===t));
+  ["t1","t2","t3"].forEach(id=>$(id).hidden=id!==t.dataset.tab);
+});
+
+/* =====================================================
+   ONGLET 1 — sans fraction
+   ===================================================== */
+let t1n=0, t1first=true;
+function t1new(){
+  let a,b,c,roots,k,op;
+  if(t1first){a=1;b=2;c=-3;roots=[-3,1];k=1;op="<";t1first=false} // l'exemple du cours : x² + 2x − 2 < 1
+  else{
+    const type=Math.random();
+    a=pick([1,1,1,-1,-1,2]);
+    if(type<0.7){let r1=ri(-5,4),r2=ri(r1+1,Math.min(r1+6,6));roots=[r1,r2];b=-a*(r1+r2);c=a*r1*r2}
+    else if(type<0.85){const r=ri(-4,4);roots=[r];b=-2*a*r;c=a*r*r}
+    else{roots=[];a=pick([1,-1]);b=pick([0,2,-2,4]);c=a*((b/2)*(b/2)+ri(1,4))}
+    k=Math.random()<0.55?pick([-4,-3,-2,-1,1,2,3,5]):0;
+    op=pick(["<",">","≤","≥"]);
+  }
+  const f=x=>a*x*x+b*x+c;
+  const forb=[];const u=unitsOf(roots,forb,x=>OPS[op](f(x)));
+  const box=$("t1-steps");box.innerHTML="";$("t1-graph-wrap").hidden=true;$("t1-graph-wait").hidden=false;
+  $("t1-q").innerHTML=k?`${poly(a,b,c+k)} ${OPNAME[op]} ${fmt(k)}`:`${poly(a,b,c)} ${OPNAME[op]} 0`;
+  const zero=`${poly(a,b,c)} ${OPNAME[op]} 0`;
+
+  const s2=()=>{
+    const st=stepBox(box,"② Les racines de "+poly(a,b,c));
+    const D=b*b-4*a*c;
+    let help=`a = ${fmt(a)} ; b = ${fmt(b)} ; c = ${fmt(c)}<br>Δ = b² − 4ac = (${fmt(b)})² − 4·(${fmt(a)})·(${fmt(c)}) = <b>${fmt(D)}</b><br>`;
+    help+= D>0?`Δ > 0 → 2 racines : x = (−b ± √Δ) / 2a`:D===0?`Δ = 0 → 1 racine (double) : x = −b / 2a`:`Δ < 0 → aucune racine`;
+    if(D>0&&a===1) help+=`<br>Ou somme/produit : deux nombres de somme ${fmt(-b)} et de produit ${fmt(c)}.`;
+    inputStep(st,"racines :",vals=>{
+      if(sameSet(vals,roots)) return true;
+      if(!roots.length) return "Calcule Δ = b² − 4ac. Que dit son signe ?";
+      if(vals.length&&sameSet(vals.map(v=>-v),roots)) return "Les signes sont inversés. Remplace x par ta valeur : est-ce que ça donne 0 ?";
+      return "Pas encore. Vérifie en remplaçant x par ta valeur : on doit obtenir 0. Le bouton Aide montre Δ.";
+    },s3,help,true);
+  };
+  const s3=()=>{
+    const st=stepBox(box,"③ Tableau de signes de "+poly(a,b,c));
+    const signs=unitsOf(roots,[],x=>f(x)>0);
+    const fixed={};roots.forEach((r,i)=>fixed[2*i+1]="0");
+    hintBtn(st,`a = ${fmt(a)} ${a>0?"> 0 : parabole ouverte vers le haut ∪. Signe de a (+) à l'extérieur des racines, contraire (−) entre elles.":"< 0 : parabole ouverte vers le bas ∩. Signe de a (−) à l'extérieur des racines, contraire (+) entre elles."}${roots.length?"":" Sans racine, la parabole ne touche jamais l'eau : un seul signe partout, celui de a."}`);
+    signTable(st,roots,[{label:poly(a,b,c),signs,fixed,tip:"Remplace x par un nombre de la case pour vérifier."}],()=>{drawT1();s4()});
+  };
+  const s4=()=>{
+    const st=stepBox(box,"④ L'ensemble des solutions");
+    const strict=op==="<"||op===">";
+    hintBtn(st,`On veut ${OPNAME[op]} 0 : les cases <b>${op.includes(">")||op==="≥"?"+":M}</b>${strict?" ; racines exclues (inégalité stricte → crochets ouverts)":" ; racines comprises (≤ ou ≥ → crochets fermés)"}.`);
+    const {good,opts}=sOptions(roots,forb,u);
+    choiceStep(st,opts,good,()=>{t1n++;$("t1-score").textContent=t1n+" réussie"+(t1n>1?"s":"");
+      const nb=document.createElement("button");nb.className="btn";nb.textContent="Inéquation suivante";nb.style.marginTop="12px";nb.onclick=t1new;st.el.appendChild(nb)},
+      o=>o==="∅"&&roots.length?"Il y a bien des x qui conviennent : regarde les cases du bon signe.":
+        "Non. Vérifie 3 choses : le bon signe (+ ou −) ? les crochets aux racines (strict ou pas) ? ∞ toujours ouvert ?");
+  };
+  function drawT1(){
+    $("t1-graph-wrap").hidden=false;$("t1-graph-wait").hidden=true;
+    const xv=-b/(2*a),yv=f(xv);
+    let xmin=Math.floor(xv-6),xmax=xmin+12;
+    let ymin,ymax;if(a>0){ymin=Math.min(Math.floor(yv)-2,-3);ymax=ymin+14}else{ymax=Math.max(Math.ceil(yv)+2,3);ymin=ymax-14}
+    const G=new Graph($("t1-graph"),xmin,xmax,ymin,ymax);
+    const [,Y0]=G.px(0,0);const [, Yb]=G.px(0,ymin);
+    if(Y0<G.W-G.P) G.el("rect",{x:G.P,y:Math.max(Y0,G.P),width:G.W-2*G.P,height:Math.max(0,G.W-G.P-Math.max(Y0,G.P)),class:"water"},G.bg).parentNode.insertBefore(G.bg.lastChild,G.bg.firstChild);
+    G.path(f,"curve");
+    // solution en vert sur l'axe
+    const sel=x=>OPS[op](f(x));
+    for(let i=0;i<300;i++){const x1=xmin+(xmax-xmin)*i/300,x2=xmin+(xmax-xmin)*(i+1)/300;if(sel((x1+x2)/2)){const [A]=G.px(x1,0),[B]=G.px(x2,0);G.el("line",{x1:A,x2:B,y1:Y0,y2:Y0,stroke:"var(--sel)","stroke-width":7},G.layer)}}
+    roots.forEach(r=>{const [X]=G.px(r,0);G.el("circle",{cx:X,cy:Y0,r:6,fill:sel(r)?"var(--sel)":"var(--card)",stroke:"var(--ink)","stroke-width":2},G.layer)});
+    const t=G.el("text",{x:G.P+6,y:G.P+18,class:"lbl",fill:"var(--curve)"});t.textContent="y = "+poly(a,b,c);
+  }
+  if(k){
+    const st=stepBox(box,"① Annuler un membre (tout passer à gauche)");
+    const opts=shuffle([zero,`${poly(a,b,c+2*k)} ${OPNAME[op]} 0`,`${poly(a,b,c+k)} ${OPNAME[op]} ${fmt(k)}`.replace(/ \d+$|−\d+$/,"")+"",`${poly(a,b,c)} ${OPNAME[{"<":">",">":"<","≤":"≥","≥":"≤"}[op]]} 0`]
+      .filter((v,i,arr)=>arr.indexOf(v)===i&&v.endsWith(" 0"))).slice(0,3);
+    if(!opts.includes(zero))opts.push(zero);
+    choiceStep(st,shuffle(opts),zero,s2,o=>o.includes(OPNAME[op]+" 0")?`Quand ${fmt(k)} change de membre, il devient ${fmt(-k)}. Donc ${fmt(c+k)} ${k>0?M:"+"} ${fmt(Math.abs(k))} = ${fmt(c)}.`:"Déplacer un terme ne change jamais le sens de l'inégalité. Seule une multiplication par un négatif le fait.");
+  } else {const st=stepBox(box,"① Annuler un membre");st.say("Déjà fait : le membre de droite vaut 0.","ok");st.done();s2()}
+}
+
+/* =====================================================
+   ONGLET 2 — fractionnaires (exercices écrits à la main)
+   ===================================================== */
+const T2=[
+ {q:`x / (x + 3) < x / (x ${M} 1)`, ce:[-3,1],
+  zeroOpts:[`${M}4x / ((x + 3)(x ${M} 1)) < 0`,`x(x ${M} 1) < x(x + 3)`,`${M}4x < 0`,`4x / ((x + 3)(x ${M} 1)) < 0`],
+  zeroWhy:{1:"C'est un produit en croix : interdit ! (x + 3) et (x − 1) peuvent être négatifs.",2:"Tu as oublié le dénominateur : il change le signe du quotient.",3:"Attention au signe : x(x − 1) − x(x + 3) = x² − x − x² − 3x = −4x."},
+  num:`${M}4x`, den:`(x + 3)(x ${M} 1)`, numRoots:[0], denRoots:[-3,1],
+  N:x=>-4*x, D:x=>(x+3)*(x-1), op:"<"},
+ {q:`(x ${M} 2) / (x + 1) ≥ 0`, ce:[-1], zeroOpts:null,
+  num:`x ${M} 2`, den:`x + 1`, numRoots:[2], denRoots:[-1], N:x=>x-2, D:x=>x+1, op:"≥"},
+ {q:`3 / (x ${M} 1) > 1`, ce:[1],
+  zeroOpts:[`(4 ${M} x) / (x ${M} 1) > 0`,`3 > x ${M} 1`,`(2 ${M} x) / (x ${M} 1) > 0`,`(x ${M} 4) / (x ${M} 1) > 0`],
+  zeroWhy:{1:"Tu as multiplié par (x − 1) : interdit, il peut être négatif !",2:"3 − (x − 1) = 3 − x + 1 = 4 − x. Attention à la parenthèse.",3:"3 − (x − 1) = 4 − x, pas x − 4."},
+  num:`4 ${M} x`, den:`x ${M} 1`, numRoots:[4], denRoots:[1], N:x=>4-x, D:x=>x-1, op:">"},
+ {q:`(x² ${M} 4) / (x ${M} 3) ≤ 0`, ce:[3], zeroOpts:null,
+  num:`x² ${M} 4`, den:`x ${M} 3`, numRoots:[-2,2], denRoots:[3], N:x=>x*x-4, D:x=>x-3, op:"≤"},
+ {q:`x / (x ${M} 2) < 2`, ce:[2],
+  zeroOpts:[`(${M}x + 4) / (x ${M} 2) < 0`,`x < 2(x ${M} 2)`,`(${M}x ${M} 4) / (x ${M} 2) < 0`,`(x ${M} 2) / (x ${M} 2) < 0`],
+  zeroWhy:{1:"Tu as multiplié par (x − 2) : interdit, il peut être négatif !",2:"2(x − 2) = 2x − 4, donc x − (2x − 4) = −x + 4.",3:"Mets 2 au même dénominateur : 2 = 2(x − 2)/(x − 2)."},
+  num:`${M}x + 4`, den:`x ${M} 2`, numRoots:[4], denRoots:[2], N:x=>-x+4, D:x=>x-2, op:"<"},
+ {q:`(x² ${M} x ${M} 6) / (x² ${M} 1) ≥ 0`, ce:[-1,1], zeroOpts:null,
+  num:`x² ${M} x ${M} 6`, den:`x² ${M} 1`, numRoots:[-2,3], denRoots:[-1,1], N:x=>x*x-x-6, D:x=>x*x-1, op:"≥"},
+];
+let t2i=0;
+function t2show(){
+  const E=T2[t2i];$("t2-score").textContent=`exercice ${t2i+1} / ${T2.length}`;
+  $("t2-q").textContent=E.q;const box=$("t2-steps");box.innerHTML="";
+  const s1=stepBox(box,"① Conditions d'existence (CE)");
+  s1.body.innerHTML=`<div class="hint">Quelles valeurs de x annulent un dénominateur ? Elles sont interdites.</div>`;
+  inputStep(s1,"x ≠",v=>sameSet(v,E.ce)?true:(v.length<E.ce.length?"Il en manque : regarde chaque dénominateur.":"Non. Un dénominateur ne peut pas valoir 0 : cherche quand il vaut 0."),s2);
+  function s2(){
+    const st=stepBox(box,"② Tout d'un côté et même dénominateur");
+    if(!E.zeroOpts){st.say(`Déjà fait : on a une seule fraction comparée à 0. Numérateur : ${E.num} ; dénominateur : ${E.den}.`,"ok");st.done();s3();return}
+    const good=E.zeroOpts[0];
+    choiceStep(st,shuffle([...E.zeroOpts]),good,s3,o=>E.zeroWhy[E.zeroOpts.indexOf(o)]||"Non.");
+  }
+  function s3(){
+    const st=stepBox(box,"③ Racines du numérateur ("+E.num+")");
+    inputStep(st,"racines :",v=>sameSet(v,E.numRoots)?true:"Non. Cherche quand le numérateur vaut 0.",s4,null,true);
+  }
+  function s4(){
+    const st=stepBox(box,"④ Racines du dénominateur ("+E.den+")");
+    st.body.innerHTML=`<div class="hint">Ce sont les valeurs interdites de l'étape ①.</div>`;
+    inputStep(st,"racines :",v=>sameSet(v,E.denRoots)?true:"Ce sont les mêmes valeurs que les CE.",s5);
+  }
+  function s5(){
+    const st=stepBox(box,"⑤ Tableau de signes");
+    const pts=[...new Set([...E.numRoots,...E.denRoots])].sort((p,q)=>p-q);
+    const mk=(F)=>unitsOf(pts,[],x=>F(x)>0);
+    const fN={},fD={},fQ={};
+    pts.forEach((p,i)=>{const k=2*i+1;
+      if(E.numRoots.includes(p)){fN[k]="0";fQ[k]="0"}
+      if(E.denRoots.includes(p)){fD[k]="0";fQ[k]="‖"}});
+    st.say("Remplis ligne par ligne.","info");
+    hintBtn(st,"Dernière ligne : dans chaque colonne, compte les signes −. Nombre pair → +, impair → −. Pour une ligne, remplace x par un nombre de la colonne (ex. x = 10 pour la dernière).");
+    signTable(st,pts,[
+      {label:"N = "+E.num,signs:mk(E.N),fixed:fN,tip:"Pour chaque colonne, remplace x par un nombre de l'intervalle et regarde le signe."},
+      {label:"D = "+E.den,signs:mk(E.D),fixed:fD},
+      {label:"N / D",signs:mk(x=>E.N(x)/E.D(x)),fixed:fQ}],()=>s6(pts));
+  }
+  function s6(pts){
+    const st=stepBox(box,"⑥ L'ensemble des solutions");
+    const u=unitsOf(pts,E.denRoots,x=>OPS[E.op](E.N(x)/E.D(x)));
+    const {good,opts}=sOptions(pts,E.denRoots,u);
+    hintBtn(st,`On veut N/D ${OPNAME[E.op]} 0 : les cases ${E.op.includes(">")||E.op==="≥"?"+":"−"} de la dernière ligne. Les valeurs interdites (‖) ont toujours un crochet ouvert.`);
+    choiceStep(st,opts,good,()=>{
+      const nb=document.createElement("button");nb.className="btn";nb.style.marginTop="12px";
+      if(t2i<T2.length-1){nb.textContent="Exercice suivant";nb.onclick=()=>{t2i++;t2show()}}
+      else{nb.textContent="Recommencer la série";nb.onclick=()=>{t2i=0;t2show()}}
+      st.el.appendChild(nb)},
+      o=>E.denRoots.some(d=>o.includes("["+fmt(d))||o.includes(fmt(d)+"]"))?"Une valeur interdite ne peut jamais être dans S : crochet ouvert !":"Non. Regarde la dernière ligne du tableau : quelles cases ont le bon signe ?");
+  }
+}
+
+/* =====================================================
+   ONGLET 3 — deux courbes
+   ===================================================== */
+let t3n=0,t3first=true;
+function t3new(){
+  let r1,r2,f,g,fs,gs,op,kind;
+  if(t3first){ // exemple du cours p. 11 : x² − 3x − 2 ≤ 2
+    t3first=false;r1=-1;r2=4;f=x=>x*x-3*x-2;g=x=>2;fs="x² − 3x − 2".replace(/−/g,M);gs="2";op="≤";kind="line";
+  } else {
+    r1=ri(-5,3);r2=ri(r1+2,Math.min(r1+5,6));const s=pick([1,-1]);
+    kind=Math.random()<0.6?"line":"para";op=pick(["<",">","≤","≥"]);
+    if(kind==="line"){const m=ri(-2,2),p=ri(-3,4);
+      g=x=>m*x+p;f=x=>g(x)+s*(x-r1)*(x-r2);
+      gs=(m?poly(0,m,p):fmt(p));
+      fs=poly(s,m-s*(r1+r2),p+s*r1*r2);}
+    else{const t=-s,u=ri(-3,3),v=ri(-3,3);
+      g=x=>t*x*x+u*x+v;f=x=>g(x)+2*s*(x-r1)*(x-r2);
+      gs=poly(t,u,v);fs=poly(t+2*s,u-2*s*(r1+r2),v+2*s*r1*r2);}
+  }
+  const pts=[r1,r2];const d=x=>f(x)-g(x);
+  const u=unitsOf(pts,[],x=>OPS[op](d(x)));
+  $("t3-q").innerHTML=`${fs} ${OPNAME[op]} ${gs}`;
+  $("t3-legend").innerHTML=`<span style="color:var(--curve)">f(x) = ${fs}</span><span style="color:var(--curve2)">g(x) = ${gs}</span>`;
+  const y1=f(r1),y2=f(r2);
+  const xmin=r1-4,xmax=r2+4;
+  const span=Math.max(14,xmax-xmin,Math.abs(y1-y2)+8);
+  const ym=(y1+y2)/2;const ymin=Math.floor(ym-span/2),ymax=ymin+Math.ceil(span);
+  const G=new Graph($("t3-graph"),xmin,xmax,ymin,ymax);
+  G.path(g,"curve2");G.path(f,"curve");
+  const fl=G.el("g",{},G.layer);
+  const box=$("t3-steps");box.innerHTML="";
+  const above=op===">"||op==="≥";
+  // étape 1 : cliquer les intersections
+  const s1=stepBox(box,"① Clique les points d'intersection des deux courbes");
+  s1.say("La courbe f (bleue) et la courbe g (rose) se croisent en 2 points. Clique-les sur le graphe.","info");
+  let found=[];
+  G.svg.onclick=ev=>{
+    if(found.length>=2)return;
+    const [X,Y]=G.svgPoint(ev);
+    const tol=Math.max(22,26*520/G.svg.getBoundingClientRect().width); // ≈ 26 px à l'écran : assez pour un doigt
+    const hit=pts.find(r=>{const [px,py]=G.px(r,f(r));return Math.hypot(px-X,py-Y)<tol&&!found.includes(r)});
+    if(hit!==undefined){found.push(hit);const [px,py]=G.px(hit,f(hit));
+      G.el("circle",{cx:px,cy:py,r:7,fill:"var(--hot)",stroke:"var(--ink)","stroke-width":2},fl);
+      const t=G.el("text",{x:px+9,y:py-9,class:"lbl",fill:"var(--ink)"},fl);t.textContent=`(${fmt(hit)} ; ${fmt(f(hit))})`;
+      if(found.length===2){s1.say(`Les abscisses des intersections : x = ${fmt(r1)} et x = ${fmt(r2)}. Ce sont les « racines » de l'inéquation.`,"ok");s1.done();s2()}
+      else s1.say("Bien. Il en reste un.","ok");
+    } else s1.say("Pas là. Cherche l'endroit exact où la courbe bleue croise la rose.","bad");
+  };
+  function s2(){
+    const st=stepBox(box,`② Où f est-elle ${above?"au-dessus":"en dessous"} de g ?`);
+    st.body.innerHTML=`<div class="hint">Clique les morceaux de la droite des réels pour les colorier, et les points pour les fermer (●) ou les ouvrir (○).<br>On veut f(x) ${OPNAME[op]} g(x) : la courbe bleue ${above?"au-dessus":"en dessous"} de la rose${op.length===1&&(op==="<"||op===">")?", intersections non comprises":", intersections comprises"}.</div>`;
+    const ns="http://www.w3.org/2000/svg",W=520,H=70,X=x=>30+(x-xmin)/(xmax-xmin)*(W-60);
+    const nl=document.createElementNS(ns,"svg");nl.setAttribute("viewBox",`0 0 ${W} ${H}`);nl.setAttribute("class","nl");st.body.appendChild(nl);
+    const state=u.map(()=>false);
+    const mk=(t,a)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);nl.appendChild(e);return e};
+    const xs=[10,X(r1),X(r2),W-10];
+    const segEls=[];
+    for(let i=0;i<3;i++){const s=mk("line",{x1:xs[i]+(i?10:0),x2:xs[i+1]-(i<2?10:0),y1:30,y2:30,class:"seg"});const h=mk("line",{x1:xs[i]+(i?10:0),x2:xs[i+1]-(i<2?10:0),y1:30,y2:30,class:"hit"});
+      segEls.push(s);h.onclick=()=>{state[2*i]=!state[2*i];draw()}}
+    const ptEls=[r1,r2].map((r,j)=>{const c=mk("circle",{cx:X(r),cy:30,r:9});c.onclick=()=>{state[2*j+1]=!state[2*j+1];draw()};const t=mk("text",{x:X(r),y:60,"text-anchor":"middle"});t.textContent=fmt(r);return c});
+    const tl=mk("text",{x:12,y:60});tl.textContent=M+"∞";const tr=mk("text",{x:W-12,y:60,"text-anchor":"end"});tr.textContent="+∞";
+    const shade=G.el("g",{},G.bg);
+    function draw(){
+      segEls.forEach((s,i)=>s.classList.toggle("on",state[2*i]));
+      ptEls.forEach((c,j)=>c.setAttribute("fill",state[2*j+1]?"var(--ink)":"var(--card)"));
+      shade.innerHTML="";const b=[xmin,r1,r2,xmax];
+      for(let i=0;i<3;i++)if(state[2*i]){const [A]=G.px(b[i],0),[B]=G.px(b[i+1],0);G.el("rect",{x:A,y:G.P,width:B-A,height:G.W-2*G.P,fill:"var(--ok-soft)"},shade)}
+    }
+    draw();
+    const btn=document.createElement("button");btn.className="btn";btn.textContent="Vérifier";st.body.appendChild(btn);
+    btn.onclick=()=>{
+      const segBad=[0,2,4].some(k=>state[k]!==u[k]),ptBad=[1,3].some(k=>state[k]!==u[k]);
+      if(segBad){st.say(`Regarde les bandes vertes sur le graphe : dans chacune, la courbe bleue doit être ${above?"au-dessus":"en dessous"} de la rose.`,"bad");return}
+      if(ptBad){st.say(op.length===1&&(op==="<"||op===">")?"Les morceaux sont justes. Mais l'inégalité est stricte : aux intersections f = g, ce n'est ni < ni >. Points ouverts ○.":"Les morceaux sont justes. Mais ≤ / ≥ accepte l'égalité : aux intersections f = g, donc points fermés ●.","bad");return}
+      st.say("Juste.","ok");st.done();btn.disabled=true;s3();
+    };
+  }
+  function s3(){
+    const st=stepBox(box,"③ Écris S");
+    const {good,opts}=sOptions(pts,[],u);
+    choiceStep(st,opts,good,()=>{t3n++;$("t3-score").textContent=t3n+" réussie"+(t3n>1?"s":"");
+      const nb=document.createElement("button");nb.className="btn";nb.textContent="Graphe suivant";nb.style.marginTop="12px";nb.onclick=t3new;st.el.appendChild(nb)},
+      ()=>"Non. Recopie ta droite des réels : morceau vert = intervalle, point ● = crochet fermé, point ○ = crochet ouvert, ∞ toujours ouvert.");
+  }
+}
+
+t1new();t2show();t3new();
+</script>
+</body>
+</html>
