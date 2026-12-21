@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Le graphe</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1da;--grid:#ecebe5;--axis:#555a63;--accent:#2f5bd3;--accent-soft:#e4ebfb;
+  --ok:#1f8a4c;--ok-soft:#e2f4ea;--bad:#c2412d;--bad-soft:#fbe7e3;--hot:#e08a1e;--hot-soft:#fbeedd;--ghost:#b9bdc6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--card:#1f2228;--ink:#eceef2;--muted:#9aa0aa;--line:#30343c;--grid:#2a2e35;--axis:#a9aeb7;--accent:#7f9cf5;--accent-soft:#263255;
+  --ok:#5cc98a;--ok-soft:#1d3a2a;--bad:#f08470;--bad-soft:#41241f;--hot:#f0a54a;--hot-soft:#3d2e1a;--ghost:#5a5f69}}
+:root[data-theme="dark"]{--bg:#16181c;--card:#1f2228;--ink:#eceef2;--muted:#9aa0aa;--line:#30343c;--grid:#2a2e35;--axis:#a9aeb7;--accent:#7f9cf5;--accent-soft:#263255;
+  --ok:#5cc98a;--ok-soft:#1d3a2a;--bad:#f08470;--bad-soft:#41241f;--hot:#f0a54a;--hot-soft:#3d2e1a;--ghost:#5a5f69}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:15px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}.gcard{order:-1;padding:8px}svg.graph{max-height:44vh;width:auto;max-width:100%;margin:0 auto}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.score{margin-left:auto;font-weight:700;color:var(--muted);font-size:15px}
+.fn{font-family:"Cambria Math","Times New Roman",serif;font-size:19px;font-weight:700}
+.consigne{font-size:20px;font-weight:700;padding:12px 14px;border-radius:12px;background:var(--hot-soft);border-left:5px solid var(--hot);margin:8px 0 10px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+@media (max-width:480px){.opts{grid-template-columns:1fr}}
+.opt{font:inherit;font-size:17px;font-weight:600;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
+.opt:disabled{cursor:default}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-weight:600}
+.msg.ok{background:var(--ok-soft);color:var(--ok)}
+.msg.bad{background:var(--bad-soft);color:var(--bad)}
+.msg.info{background:var(--accent-soft);color:var(--ink)}
+.msg:empty{display:none}
+.btn{font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;border:none;background:var(--accent);color:#fff;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.clickhint{font-size:14px;color:var(--muted);margin-top:6px}
+svg.graph{width:100%;height:auto;display:block;touch-action:manipulation}
+.g-grid line{stroke:var(--grid);stroke-width:1}
+.g-axis line{stroke:var(--axis);stroke-width:1.6}
+.g-axis text{fill:var(--muted);font-size:13px}
+.curve{fill:none;stroke:var(--accent);stroke-width:3.2}
+.ghostc{fill:none;stroke:var(--ghost);stroke-width:2;stroke-dasharray:6 5}
+.guide{stroke:var(--hot);stroke-width:2;stroke-dasharray:6 4}
+.pt{stroke:var(--card);stroke-width:2.5}
+.pt.ok{fill:var(--ok)} .pt.bad{fill:var(--bad)} .pt.hot{fill:var(--hot)}
+.lab{font-size:15px;font-weight:700;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+button:focus-visible,.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Le graphe</h1><span class="sub">Lire une parabole · retrouver ses transformations</span></header>
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" aria-selected="true" data-tab="lec">1 · Lire le graphe</button>
+  <button class="tab" role="tab" aria-selected="false" data-tab="tr">2 · Les transformations</button>
+</div>
+
+<section id="p-lec" class="grid2">
+  <div class="card">
+    <div class="row" style="margin-top:0"><span class="fn" id="l-fn"></span><span class="score" id="l-score"></span></div>
+    <div class="consigne" id="l-q"></div>
+    <div class="opts" id="l-opts"></div>
+    <div class="clickhint" id="l-click" hidden></div>
+    <div class="row" id="l-none" hidden><button class="btn ghost" id="l-nonebtn">Il n'y en a pas</button></div>
+    <div class="msg" id="l-msg"></div>
+    <div class="row"><button class="btn ghost" id="l-hint">Indice</button><button class="btn" id="l-next" hidden>Question suivante →</button><button class="btn ghost" id="l-new" style="margin-left:auto">Autre parabole</button></div>
+  </div>
+  <div class="card gcard"><svg class="graph" id="l-svg" viewBox="0 0 600 600"></svg></div>
+</section>
+
+<section id="p-tr" class="grid2" hidden>
+  <div class="card">
+    <div class="row" style="margin-top:0"><span class="sub">En pointillé : x². En bleu : la parabole transformée.</span><span class="score" id="t-score"></span></div>
+    <div class="consigne" id="t-q"></div>
+    <div class="opts" id="t-opts"></div>
+    <div class="msg" id="t-msg"></div>
+    <div class="row"><button class="btn ghost" id="t-hint">Indice</button><button class="btn" id="t-next" hidden>Suivante →</button></div>
+  </div>
+  <div class="card gcard"><svg class="graph" id="t-svg" viewBox="0 0 600 600"></svg></div>
+</section>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg", $ = id => document.getElementById(id);
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* nombre → texte : virgule, vrai signe moins, demis */
+const N = v => { v = Math.round(v * 1000) / 1000; return String(v).replace(".", ",").replace("-", "−"); };
+const msg = (el, t, c) => { el.textContent = t; el.className = "msg" + (c ? " " + c : ""); };
+
+/* ---------- repère ---------- */
+function Graph(svg) { this.svg = svg; this.P = 30; this.W = 600; }
+Graph.prototype.set = function (xmin, xmax, ymin, ymax) {
+  Object.assign(this, { xmin, xmax, ymin, ymax }); this.svg.innerHTML = "";
+  ["grid", "axis", "under", "curves", "guides", "points"].forEach(n => { const g = document.createElementNS(NS, "g"); g.setAttribute("class", "g-" + n); this.svg.appendChild(g); this[n] = g; });
+  const L = (g, x1, y1, x2, y2) => { const l = document.createElementNS(NS, "line"); [["x1", x1], ["y1", y1], ["x2", x2], ["y2", y2]].forEach(([k, v]) => l.setAttribute(k, v)); g.appendChild(l); return l; };
+  const T = (x, y, t, an) => { const e = document.createElementNS(NS, "text"); e.setAttribute("x", x); e.setAttribute("y", y); e.setAttribute("text-anchor", an || "middle"); e.textContent = t; this.axis.appendChild(e); };
+  for (let x = Math.ceil(xmin); x <= xmax; x++) { const p = this.px(x, 0)[0]; L(this.grid, p, this.P, p, this.W - this.P); }
+  for (let y = Math.ceil(ymin); y <= ymax; y++) { const p = this.px(0, y)[1]; L(this.grid, this.P, p, this.W - this.P, p); }
+  const [ox, oy] = this.px(0, 0);
+  L(this.axis, this.P, oy, this.W - this.P, oy); L(this.axis, ox, this.W - this.P, ox, this.P);
+  T(this.W - this.P, oy - 8, "x", "end"); T(ox + 10, this.P + 12, "y", "start");
+  for (let x = Math.ceil(xmin); x <= xmax; x++) if (x && x % 1 === 0) T(this.px(x, 0)[0], oy + 17, N(x));
+  for (let y = Math.ceil(ymin); y <= ymax; y++) if (y && y % 2 === 0) T(ox - 7, this.px(0, y)[1] + 4, N(y), "end");
+  T(ox - 7, oy + 16, "0", "end");
+};
+Graph.prototype.px = function (x, y) { const s = this.W - 2 * this.P; return [this.P + (x - this.xmin) / (this.xmax - this.xmin) * s, this.W - this.P - (y - this.ymin) / (this.ymax - this.ymin) * s]; };
+Graph.prototype.unpx = function (X, Y) { const s = this.W - 2 * this.P; return [this.xmin + (X - this.P) / s * (this.xmax - this.xmin), this.ymin + (this.W - this.P - Y) / s * (this.ymax - this.ymin)]; };
+Graph.prototype.curve = function (f, cls, layer) {
+  let d = "", pen = false;
+  for (let i = 0; i <= 400; i++) { const x = this.xmin + (this.xmax - this.xmin) * i / 400, y = f(x);
+    if (y < this.ymin - 1 || y > this.ymax + 1) { pen = false; continue; } const [X, Y] = this.px(x, y); d += (pen ? "L" : "M") + X.toFixed(1) + " " + Y.toFixed(1); pen = true; }
+  const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("class", cls || "curve"); (layer || this.curves).appendChild(p);
+};
+Graph.prototype.line = function (x1, y1, x2, y2) { const [a, b] = this.px(x1, y1), [c, d] = this.px(x2, y2); const l = document.createElementNS(NS, "line");
+  [["x1", a], ["y1", b], ["x2", c], ["y2", d]].forEach(([k, v]) => l.setAttribute(k, v)); l.setAttribute("class", "guide"); this.guides.appendChild(l); };
+Graph.prototype.point = function (x, y, cls, label) {
+  const [X, Y] = this.px(x, y), g = document.createElementNS(NS, "g"), c = document.createElementNS(NS, "circle");
+  c.setAttribute("cx", X); c.setAttribute("cy", Y); c.setAttribute("r", 8); c.setAttribute("class", "pt " + (cls || "ok")); g.appendChild(c);
+  if (label) { const t = document.createElementNS(NS, "text"), right = X > this.W - 170; t.setAttribute("x", right ? X - 12 : X + 12); t.setAttribute("y", Y < this.P + 30 ? Y + 26 : Y - 12);
+    t.setAttribute("text-anchor", right ? "end" : "start"); t.setAttribute("class", "lab"); t.textContent = label; g.appendChild(t); }
+  this.points.appendChild(g);
+};
+Graph.prototype.toGraph = function (ev) { const pt = this.svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(this.svg.getScreenCTM().inverse()); return this.unpx(p.x, p.y); };
+
+/* ---------- une parabole « jolie » : sommet, racines, OAO lisibles ---------- */
+function makeParabola() {
+  for (;;) {
+    const kind = rnd(["2r", "2r", "2r", "2r", "0r", "1r"]);
+    let a, p, q;
+    if (kind === "2r") { [a, , q] = rnd([[1, 1, -1], [1, 2, -4], [-1, 1, 1], [-1, 2, 4], [0.5, 2, -2], [-0.5, 2, 2], [2, 1, -2], [-2, 1, 2], [0.5, 3, -4.5]]); }
+    if (kind === "0r") { a = rnd([1, -1, 0.5, -0.5]); q = Math.sign(a) * rnd([1, 2, 3]); }
+    if (kind === "1r") { a = rnd([1, -1, 0.5, -0.5, 2, -2]); q = 0; }
+    p = rnd([-3, -2, -1, 1, 2, 3]);
+    const f = x => a * (x - p) ** 2 + q, c = f(0);
+    if (Math.abs(c) > 8 || Math.abs(q) > 8) continue;
+    const b = -2 * a * p, D = b * b - 4 * a * c, h = -p;
+    const roots = D > 1e-9 ? [p - Math.sqrt(-q / a), p + Math.sqrt(-q / a)] : Math.abs(D) < 1e-9 ? [p] : [];
+    if (roots.some(r => Math.abs(r) > 6.5)) continue;
+    return { a, p, q, h, k: q, b, c, D, f, roots };
+  }
+}
+const sgn = v => v > 0 ? "> 0" : v < 0 ? "< 0" : "= 0";
+const intervalOpen = (u, v) => "] " + N(u) + " ; " + N(v) + " [";
+
+/* =========================================================
+   1 · LIRE LE GRAPHE
+   ========================================================= */
+(function () {
+  const G = new Graph($("l-svg"));
+  let P, item, st, clean, done = 0, ok = 0, clicks = [];
+  /* chaque question : texte, carte du Traducteur (séance 2), et soit des choix, soit des points à cliquer */
+  const QUESTIONS = [
+    { id: "roots", ask: () => "Clique sur les racines (s'il y en a).", card: "carte 04 « Les racines » : là où la courbe coupe l'axe des x (y = 0).",
+      click: () => P.roots.map(r => [r, 0]), show: () => P.roots.forEach(r => G.point(r, 0, "ok", "(" + N(r) + " ; 0)")) },
+    { id: "vertex", ask: () => "Clique sur le sommet.", card: "carte 06 « Le sommet » : le point le plus haut (∩) ou le plus bas (∪).",
+      click: () => [[P.p, P.q]], show: () => G.point(P.p, P.q, "ok", "S(" + N(P.p) + " ; " + N(P.q) + ")") },
+    { id: "oao", ask: () => "Clique sur l'ordonnée à l'origine (OAO).", card: "carte 05 « L'OAO » : là où la courbe coupe l'axe des y (x = 0).",
+      click: () => [[0, P.c]], show: () => G.point(0, P.c, "ok", "(0 ; " + N(P.c) + ")") },
+    { id: "vcoord", ask: () => "Quelles sont les coordonnées du sommet ?", card: "carte 06 : S(−h ; k). Le 1er nombre est un x (horizontal), le 2e un y (vertical).",
+      opts: () => ["(" + N(P.p) + " ; " + N(P.q) + ")", "(" + N(-P.p) + " ; " + N(P.q) + ")", "(" + N(P.q) + " ; " + N(P.p) + ")", "(" + N(P.p) + " ; " + N(-P.q) + ")"],
+      show: () => G.point(P.p, P.q, "ok", "S") },
+    { id: "h", ask: () => "Dans f(x) = a(x + h)² + k, que vaut h ?", card: "carte 08 : le x du sommet, c'est −h. Donc h est l'opposé du x du sommet.",
+      opts: () => [N(P.h), N(-P.h), N(P.q), N(-P.q)], why: () => "Le sommet est en x = " + N(P.p) + " = −h, donc h = " + N(P.h) + ".",
+      show: () => { G.line(P.p, G.ymin, P.p, G.ymax); G.point(P.p, P.q, "ok", "x = −h = " + N(P.p)); } },
+    { id: "as", ask: () => "Quelle est l'équation de l'axe de symétrie ?", card: "carte 07 : As ≡ x = −h, la droite verticale qui passe par le sommet.",
+      opts: () => ["As ≡ x = " + N(P.p), "As ≡ x = " + N(-P.p), "As ≡ y = " + N(P.q), "As ≡ y = " + N(P.p)],
+      show: () => { G.line(P.p, G.ymin, P.p, G.ymax); G.point(P.p, P.q, "ok", "x = " + N(P.p)); } },
+    { id: "dom", ask: () => "Quel est le domaine de f (Dom f) ?", card: "Dom f : tous les x qu'on peut mettre dans f. Pour une parabole, on peut tout mettre.",
+      opts: () => ["ℝ", P.a > 0 ? "[ " + N(P.q) + " ; +∞ [" : "] −∞ ; " + N(P.q) + " ]", "[ " + N(P.p) + " ; +∞ [", "ℝ sauf les racines"] },
+    { id: "im", ask: () => "Quel est l'ensemble image (Im f) ?", card: "carte 09 : tous les y atteints. a > 0 → [ k ; +∞ [ · a < 0 → ] −∞ ; k ].",
+      opts: () => P.a > 0 ? ["[ " + N(P.q) + " ; +∞ [", "] −∞ ; " + N(P.q) + " ]", "[ " + N(P.p) + " ; +∞ [", "ℝ"] : ["] −∞ ; " + N(P.q) + " ]", "[ " + N(P.q) + " ; +∞ [", "] −∞ ; " + N(P.p) + " ]", "ℝ"],
+      show: () => { G.line(G.xmin, P.q, G.xmax, P.q); G.point(P.p, P.q, "ok", "k = " + N(P.q)); } },
+    { id: "ext", ask: () => P.a > 0 ? "Quel est le minimum de f, et où est-il atteint ?" : "Quel est le maximum de f, et où est-il atteint ?", card: "carte 06 : la valeur (un y) c'est k ; l'endroit (un x) c'est −h.",
+      opts: () => { const w = P.a > 0 ? "minimum" : "maximum"; return ["Le " + w + " vaut " + N(P.q) + ", atteint en x = " + N(P.p), "Le " + w + " vaut " + N(P.p) + ", atteint en x = " + N(P.q), "Le " + w + " vaut " + N(P.q) + ", atteint en x = " + N(-P.p), "Le " + w + " vaut " + N(P.c) + ", atteint en x = 0"]; },
+      show: () => G.point(P.p, P.q, "ok", "S(" + N(P.p) + " ; " + N(P.q) + ")") },
+    { id: "img", ask: () => { item.x0 = rnd([P.p - 2, P.p - 1, P.p + 1, P.p + 2].filter(x => Math.abs(P.f(x)) <= 8 && Math.abs(x) <= 6)); return "Quelle est l'image de " + N(item.x0) + " par f ?"; },
+      card: "carte 14 : l'image d'un nombre, c'est son y. On part de ce x sur l'axe horizontal, on va jusqu'à la courbe, on lit le y.",
+      opts: () => { const y = P.f(item.x0); return [N(y), N(item.x0), N(-y), "on résout f(x) = " + N(item.x0)]; },
+      show: () => { const y = P.f(item.x0); G.line(item.x0, 0, item.x0, y); G.line(item.x0, y, 0, y); G.point(item.x0, y, "ok", "(" + N(item.x0) + " ; " + N(y) + ")"); } },
+    { id: "ante", ask: () => { const t = rnd([1, 2].filter(t => Math.abs(P.f(P.p + t)) <= 8)) || 1; item.t = t; item.y0 = P.f(P.p + t); return "Quels sont les antécédents de " + N(item.y0) + " par f ?"; },
+      card: "carte 15 : les antécédents de y₀ = les x où f(x) = y₀. Trace la droite horizontale y = y₀ et lis les x où elle coupe la courbe.",
+      opts: () => [N(P.p - item.t) + " et " + N(P.p + item.t), "f(" + N(item.y0) + ")", N(P.p + item.t) + " seulement", N(item.y0)],
+      why: () => "Comme les racines, mais avec la droite y = " + N(item.y0) + " au lieu de y = 0.",
+      show: () => { G.line(G.xmin, item.y0, G.xmax, item.y0); [P.p - item.t, P.p + item.t].forEach(x => G.point(x, item.y0, "ok", "x = " + N(x))); } },
+    { id: "pos", need: () => P.roots.length === 2, ask: () => "Sur quel(s) intervalle(s) f(x) > 0 ?", card: "carte 11 « Le signe de f » : f(x) > 0 là où la courbe est AU-DESSUS de l'axe des x.",
+      opts: () => { const [r1, r2] = P.roots, inn = intervalOpen(r1, r2), out = "] −∞ ; " + N(r1) + " [ ∪ ] " + N(r2) + " ; +∞ [";
+        return P.a < 0 ? [inn, out, "] " + N(P.p) + " ; +∞ [", "] −∞ ; " + N(P.q) + " ["] : [out, inn, "] " + N(P.p) + " ; +∞ [", "] " + N(P.q) + " ; +∞ ["]; },
+      show: () => P.roots.forEach(r => G.point(r, 0, "ok", N(r))) },
+    { id: "inc", ask: () => "Sur quel intervalle f est-elle croissante ?", card: "carte 10 : on regarde où la courbe MONTE (de gauche à droite). Elle change au sommet, en x = −h.",
+      opts: () => P.a > 0 ? ["[ " + N(P.p) + " ; +∞ [", "] −∞ ; " + N(P.p) + " ]", "[ " + N(P.q) + " ; +∞ [", "[ " + N(-P.p) + " ; +∞ ["] : ["] −∞ ; " + N(P.p) + " ]", "[ " + N(P.p) + " ; +∞ [", "] −∞ ; " + N(P.q) + " ]", "] −∞ ; " + N(-P.p) + " ]"],
+      show: () => { G.line(P.p, G.ymin, P.p, G.ymax); G.point(P.p, P.q, "ok", "x = " + N(P.p)); } },
+    { id: "signs", ask: () => "Quels sont les signes de a et de Δ ?", card: "carte 02 : ∪ → a > 0 ; ∩ → a < 0. Carte 03 : 2 racines → Δ > 0 ; 1 → Δ = 0 ; aucune → Δ < 0.",
+      opts: () => { const A = "a " + sgn(P.a), Dl = "Δ " + sgn(P.roots.length === 2 ? 1 : P.roots.length ? 0 : -1); const Ab = "a " + sgn(-P.a), Db = "Δ " + sgn(P.roots.length === 2 ? -1 : 1);
+        return [A + " · " + Dl, Ab + " · " + Dl, A + " · " + Db, Ab + " · " + Db]; } },
+    { id: "fx", need: () => true, ask: () => { const t = rnd([1, 2].filter(t => Math.abs(P.f(P.p + t)) <= 8)) || 1; item.t = t; item.y0 = P.f(P.p + t); return "Résous graphiquement f(x) = " + N(item.y0) + "."; },
+      card: "cartes 04 et 15 : on cherche des x. Trace la droite horizontale y = la valeur, et lis les x des points de rencontre.",
+      opts: () => ["x = " + N(P.p - item.t) + " ou x = " + N(P.p + item.t), "x = " + N(item.y0), "f(" + N(item.y0) + ") = " + N(P.f(item.y0)), "x = " + N(P.p)],
+      show: () => { G.line(G.xmin, item.y0, G.xmax, item.y0); [P.p - item.t, P.p + item.t].forEach(x => G.point(x, item.y0, "ok", "x = " + N(x))); } },
+  ];
+  let order = [], qi = 0;
+  function newParabola() {
+    P = makeParabola();
+    order = shuffle(QUESTIONS.filter(q => !q.need || q.need())); qi = 0;
+    $("l-fn").textContent = "";
+    load();
+  }
+  function draw() { G.set(-7, 7, -9, 9); G.curve(P.f); }
+  function load() {
+    if (qi >= order.length) { newParabola(); return; }
+    item = order[qi++]; st = 1; clean = true; clicks = []; draw();
+    $("l-q").textContent = item.ask(); msg($("l-msg"), "", ""); $("l-next").hidden = true; $("l-opts").innerHTML = ""; $("l-click").hidden = true; $("l-none").hidden = true;
+    if (item.opts) {
+      const good = item.opts()[0];
+      shuffle([...new Set(item.opts())]).forEach(t => { const b = document.createElement("button"); b.className = "opt"; b.textContent = t;
+        b.onclick = () => answer(t === good, b, good); $("l-opts").appendChild(b); });
+    } else {
+      item.targets = item.click();
+      $("l-click").hidden = false; $("l-click").textContent = "Touche directement le graphe" + (item.id === "roots" ? " (un point à la fois)." : ".");
+      if (item.id === "roots") $("l-none").hidden = false;
+    }
+    $("l-score").textContent = "Du premier coup : " + ok + " / " + done;
+  }
+  function finish(good, extra) {
+    st = 2; done++; if (clean && good) ok++;
+    $("l-score").textContent = "Du premier coup : " + ok + " / " + done;
+    if (item.show) item.show();
+    $("l-next").hidden = false; $("l-next").focus();
+    msg($("l-msg"), (clean ? "Bien vu ! " : "Voilà. ") + (extra || "") + (item.why ? " " + item.why() : ""), "ok");
+  }
+  function answer(good, b, goodTxt) {
+    if (st !== 1) return;
+    if (good) { b.classList.add("right"); [...$("l-opts").children].forEach(x => x.disabled = true); finish(true); }
+    else { clean = false; b.classList.add("wrong"); b.disabled = true;
+      msg($("l-msg"), "Pas encore. Indice : " + item.card, "bad"); }
+  }
+  $("l-svg").addEventListener("click", ev => {
+    if (st !== 1 || item.opts) return;
+    const [x, y] = G.toGraph(ev);
+    const hit = item.targets.findIndex(([tx, ty], i) => !clicks.includes(i) && Math.hypot(tx - x, (ty - y)) < 0.9);
+    if (hit >= 0) { clicks.push(hit); const [tx, ty] = item.targets[hit]; G.point(tx, ty, "ok", "(" + N(tx) + " ; " + N(ty) + ")");
+      if (clicks.length === item.targets.length) { $("l-none").hidden = true; finish(true, item.id === "roots" && item.targets.length === 1 ? "Une seule racine : le sommet touche l'axe (Δ = 0)." : ""); }
+      else msg($("l-msg"), "Oui ! Il en reste une.", "info");
+    } else { clean = false; G.point(x, y, "bad"); msg($("l-msg"), "Pas là. Indice : " + item.card, "bad"); }
+  });
+  $("l-nonebtn").onclick = () => {
+    if (st !== 1) return;
+    if (item.targets.length === 0) { $("l-none").hidden = true; finish(true, "La courbe ne touche jamais l'axe des x : pas de racine, Δ < 0."); }
+    else { clean = false; msg($("l-msg"), "Si, regarde où la courbe touche l'axe des x (la ligne horizontale).", "bad"); }
+  };
+  $("l-hint").onclick = () => { if (st === 1) msg($("l-msg"), "Traducteur séance 2, " + item.card, "info"); };
+  $("l-next").onclick = load;
+  $("l-new").onclick = newParabola;
+  newParabola();
+})();
+
+/* =========================================================
+   2 · LES TRANSFORMATIONS (à partir de x²)
+   ========================================================= */
+(function () {
+  const G = new Graph($("t-svg"));
+  let T, step, clean, done = 0, ok = 0, last = "";
+  const fexpr = (a, h, k) => {
+    const A = a === 1 ? "" : a === -1 ? "−" : N(a);
+    const H = h === 0 ? "x²" : "(x " + (h > 0 ? "+ " : "− ") + N(Math.abs(h)) + ")²";
+    const K = k === 0 ? "" : (k > 0 ? " + " : " − ") + N(Math.abs(k));
+    return "f(x) = " + A + H + K;
+  };
+  function newOne() {
+    let a, h, k;
+    do { a = rnd([1, -1, 2, -2, 0.5, -0.5]); h = rnd([-3, -2, -1, 0, 1, 2, 3]); k = rnd([-4, -3, -2, -1, 0, 1, 2, 3, 4]); }
+    while ((h === 0 && k === 0 && a === 1) || fexpr(a, h, k) === last || Math.abs(a * 9 + k) > 30);
+    last = fexpr(a, h, k); T = { a, h, k, f: x => a * (x + h) ** 2 + k }; step = 0; nextStep();
+  }
+  const STEPS = [
+    { q: "Quelle est l'expression de la parabole bleue ?", card: "Repère le sommet S(−h ; k), puis regarde si elle est ∩ (a < 0) et plus serrée (|a| > 1) ou plus ouverte (|a| < 1) que x².",
+      opts: () => { const { a, h, k } = T; return [fexpr(a, h, k), fexpr(a, -h, k), fexpr(a, h, -k), fexpr(-a, h, k), fexpr(a === 1 || a === -1 ? 2 * a : Math.sign(a), h, k)]; } },
+    { q: "La translation horizontale (TH) :", card: "Carte 13 : h > 0 → vers la GAUCHE ; h < 0 → vers la DROITE. Regarde où est passé le sommet de x² (l'origine).",
+      opts: () => { const { h } = T; const d = N(Math.abs(h)); if (h === 0) return ["aucune (h = 0)", "de 1 vers la droite", "de 1 vers la gauche"];
+        return h > 0 ? ["TH de " + d + " vers la gauche", "TH de " + d + " vers la droite", "aucune (h = 0)"] : ["TH de " + d + " vers la droite", "TH de " + d + " vers la gauche", "aucune (h = 0)"]; } },
+    { q: "La translation verticale (TV) :", card: "k > 0 → vers le HAUT ; k < 0 → vers le BAS.",
+      opts: () => { const { k } = T; const d = N(Math.abs(k)); if (k === 0) return ["aucune (k = 0)", "de 1 vers le haut", "de 1 vers le bas"];
+        return k > 0 ? ["TV de " + d + " vers le haut", "TV de " + d + " vers le bas", "aucune (k = 0)"] : ["TV de " + d + " vers le bas", "TV de " + d + " vers le haut", "aucune (k = 0)"]; } },
+    { q: "Et le coefficient a ?", card: "a < 0 → symétrie orthogonale (∩) · |a| > 1 → étirement (plus serrée) · |a| < 1 → contraction (plus ouverte).",
+      opts: () => { const { a } = T; const sym = a < 0 ? "symétrie orthogonale + " : "";
+        const good = a === 1 ? "rien (a = 1)" : a === -1 ? "symétrie orthogonale seulement" : sym + (Math.abs(a) > 1 ? "étirement" : "contraction");
+        return [...new Set([good, a === 1 ? "symétrie orthogonale seulement" : "rien (a = 1)", (a < 0 ? "" : "symétrie orthogonale + ") + (Math.abs(a) > 1 ? "étirement" : "contraction"), sym + (Math.abs(a) > 1 ? "contraction" : "étirement")])]; } },
+  ];
+  function nextStep() {
+    if (step >= STEPS.length) { newOne(); return; }
+    const S = STEPS[step]; clean = true;
+    G.set(-7, 7, -9, 9); G.curve(x => x * x, "ghostc", G.under); G.curve(T.f);
+    G.point(0, 0, "hot"); G.point(-T.h, T.k, "ok", "S");
+    $("t-q").textContent = (step > 0 ? fexpr(T.a, T.h, T.k) + " · " : "") + S.q;
+    msg($("t-msg"), "", ""); $("t-next").hidden = true; $("t-opts").innerHTML = "";
+    const good = S.opts()[0];
+    shuffle([...new Set(S.opts())]).forEach(t => { const b = document.createElement("button"); b.className = "opt"; b.textContent = t;
+      b.onclick = () => {
+        if (t === good) { b.classList.add("right"); [...$("t-opts").children].forEach(x => x.disabled = true); done++; if (clean) ok++;
+          $("t-score").textContent = "Du premier coup : " + ok + " / " + done; msg($("t-msg"), clean ? "Bien vu !" : "Voilà !", "ok"); $("t-next").hidden = false; $("t-next").focus(); }
+        else { clean = false; b.classList.add("wrong"); b.disabled = true; msg($("t-msg"), "Pas encore. Indice : " + S.card, "bad"); } };
+      $("t-opts").appendChild(b); });
+    $("t-score").textContent = "Du premier coup : " + ok + " / " + done;
+  }
+  $("t-next").onclick = () => { step++; nextStep(); };
+  $("t-hint").onclick = () => msg($("t-msg"), STEPS[step].card, "info");
+  newOne();
+})();
+
+/* ---------- onglets ---------- */
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t === b));
+  ["lec", "tr"].forEach(n => $("p-" + n).hidden = n !== b.dataset.tab);
+}));
+</script>
+</body>
+</html>
