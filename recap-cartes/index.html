@@ -215,36 +215,49 @@ function renderHome() {
 }
 
 /* ---------- une série ----------
-   File d'attente : une carte ratée revient 3 cartes plus loin ;
-   réussie une fois, elle revient 6 cartes plus loin ; réussie 2 fois de suite, elle est acquise. */
-let queue = [], streak = {}, total = 0, doneN = 0, missed = 0;
+   Une série = 15 cartes différentes.
+   Réussie → elle sort de la série (elle reviendra dans une PROCHAINE série pour être confirmée).
+   Ratée → elle revient plus loin dans la série, à une place au hasard, jamais collée à un autre rappel.
+   Acquise = réussie 2 fois de suite, sur 2 séries différentes. */
+let queue = [], retry = new Set(), total = 0, doneN = 0, missed = 0, seen = new Set();
 function start() {
   const redo = $("redo").checked;
   let pool = ALL.filter(c => chosen.has(c.deck));
   let fresh = pool.filter(c => redo || !acquired(c));
   if (!fresh.length) fresh = pool;            // tout est acquis : on révise tout
-  /* d'abord les cartes déjà ratées avant, puis les autres */
-  fresh = shuffle(fresh).sort((a, b) => ((saved[b.id] || {}).miss || 0) - ((saved[a.id] || {}).miss || 0));
-  queue = fresh.slice(0, 15).map(c => c.id);
-  queue = shuffle(queue); streak = {}; total = queue.length; doneN = 0; missed = 0;
+  /* priorité : cartes ratées avant, puis cartes à confirmer, puis nouvelles — mais mélangées dans la série */
+  const prio = c => { const s = saved[c.id] || {}; return (s.miss ? 2 : 0) + (s.streak === 1 ? 1 : 0); };
+  fresh = shuffle(fresh).sort((a, b) => prio(b) - prio(a));
+  queue = shuffle(fresh.slice(0, 15).map(c => c.id));
+  retry = new Set(); seen = new Set(); total = queue.length; doneN = 0; missed = 0;
   show("play"); next();
 }
 function progress() {
-  $("count").textContent = `${doneN} / ${total} acquises`;
+  $("count").textContent = `${doneN} / ${total} réussies`;
   $("pbar").style.width = (100 * doneN / total) + "%";
 }
 const byId = id => ALL.find(c => c.id === id);
-function reinsert(id, gap) { queue.splice(Math.min(gap, queue.length), 0, id); }
+/* remet une carte ratée entre 3 et 6 cartes plus loin, sans la coller à un autre rappel */
+function reinsert(id) {
+  if (!queue.length) { queue.push(id); return; }
+  const lo = Math.min(3, queue.length), hi = Math.min(6, queue.length);
+  const spots = [];
+  for (let p = lo; p <= hi; p++) if (!retry.has(queue[p - 1]) && !retry.has(queue[p])) spots.push(p);
+  const p = spots.length ? spots[Math.floor(Math.random() * spots.length)] : hi;
+  queue.splice(p, 0, id); retry.add(id);
+}
 
 function result(card, ok) {
   const s = saved[card.id] || (saved[card.id] = {});
+  const firstTime = !seen.has(card.id); seen.add(card.id);
   if (ok) {
-    streak[card.id] = (streak[card.id] || 0) + 1;
-    if (streak[card.id] >= 2) { s.ok = true; doneN++; }
-    else reinsert(card.id, 6);
+    retry.delete(card.id); doneN++;
+    /* une réussite du premier coup compte pour la confirmation ; après une erreur, il faudra la revoir dans une autre série */
+    s.streak = firstTime ? (s.streak || 0) + 1 : 1;
+    if (s.streak >= 2) s.ok = true;
   } else {
-    streak[card.id] = 0; s.ok = false; s.miss = (s.miss || 0) + 1; missed++;
-    reinsert(card.id, 3);
+    s.streak = 0; s.ok = false; s.miss = (s.miss || 0) + 1; missed++;
+    reinsert(card.id);
   }
   save(); progress();
 }
@@ -310,7 +323,7 @@ function renderF(el) {
 
 function finish() {
   const left = ALL.filter(c => chosen.has(c.deck) && !acquired(c)).length;
-  $("doneTxt").textContent = `${total} cartes acquises dans cette série, avec ${missed} erreur${missed > 1 ? "s" : ""} en route. ` +
+  $("doneTxt").textContent = `${total} cartes réussies dans cette série, avec ${missed} erreur${missed > 1 ? "s" : ""} en route. Les cartes réussies une seule fois reviendront dans une prochaine série pour être confirmées. ` +
     (left ? `Il te reste ${left} carte${left > 1 ? "s" : ""} à acquérir.` : "Tu as acquis toutes les cartes choisies !");
   show("done");
 }
