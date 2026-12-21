@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Les cartes du second degré</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1f24;--muted:#6b6f78;--line:#e3e1da;--accent:#2f5bd3;--accent-soft:#e4ebfb;
+  --ok:#1f8a4c;--ok-soft:#e2f4ea;--bad:#c2412d;--bad-soft:#fbe7e3;--hot:#e08a1e;--hot-soft:#fbeedd}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c;--card:#1f2228;--ink:#eceef2;--muted:#9aa0aa;--line:#30343c;--accent:#7f9cf5;--accent-soft:#263255;
+  --ok:#5cc98a;--ok-soft:#1d3a2a;--bad:#f08470;--bad-soft:#41241f;--hot:#f0a54a;--hot-soft:#3d2e1a}}
+:root[data-theme="dark"]{--bg:#16181c;--card:#1f2228;--ink:#eceef2;--muted:#9aa0aa;--line:#30343c;--accent:#7f9cf5;--accent-soft:#263255;
+  --ok:#5cc98a;--ok-soft:#1d3a2a;--bad:#f08470;--bad-soft:#41241f;--hot:#f0a54a;--hot-soft:#3d2e1a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:15px;margin:0 0 16px}
+.deck{display:flex;align-items:center;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0;cursor:pointer}
+.deck input{width:22px;height:22px;accent-color:var(--accent)}
+.deck b{display:block;font-size:18px}
+.deck span{color:var(--muted);font-size:14px}
+.deck .pc{margin-left:auto;font-weight:800;font-size:15px;color:var(--muted);white-space:nowrap}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ok);width:0}
+button{font:inherit}
+.btn{font-weight:700;padding:13px 18px;border-radius:12px;border:none;background:var(--accent);color:#fff;cursor:pointer;font-size:17px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.top .count{margin-left:auto;font-weight:700;color:var(--muted);font-size:15px}
+.stage{position:relative;min-height:340px;touch-action:pan-y}
+.cardq{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:20px 18px;box-shadow:0 6px 20px rgba(0,0,0,.06);user-select:none;transition:transform .25s,opacity .25s}
+.tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:20px;background:var(--accent-soft);color:var(--accent)}
+.q{font-size:22px;font-weight:700;line-height:1.3;margin:14px 0 6px}
+.m{font-family:"Cambria Math","Times New Roman",serif}
+.say{color:var(--muted);font-size:15px;margin:8px 0 14px}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{font-size:18px;font-weight:600;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:left}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.opt:disabled{cursor:default}
+.ans{margin-top:14px;padding:14px;border-radius:12px;background:var(--accent-soft)}
+.ans .a{font-size:22px;font-weight:800}
+.ans .e{font-size:15px;margin-top:6px}
+.fb{margin-top:12px;font-weight:700;padding:10px 12px;border-radius:10px}
+.fb.ok{background:var(--ok-soft);color:var(--ok)}
+.fb.bad{background:var(--bad-soft);color:var(--bad)}
+.swipe{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.swipe .no{background:var(--bad-soft);color:var(--bad);border:1.5px solid var(--bad)}
+.swipe .yes{background:var(--ok-soft);color:var(--ok);border:1.5px solid var(--ok)}
+.hintsw{text-align:center;color:var(--muted);font-size:13px;margin-top:8px}
+.end{text-align:center;padding:30px 10px}
+.end .big{font-size:56px}
+.small{font-size:13px;color:var(--muted)}
+button:focus-visible,.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="home">
+  <h1>Les cartes du second degré</h1>
+  <p class="sub">Formules, traductions, formes et calculs pièges. Une carte ratée revient vite. Une carte est <b>acquise</b> quand tu la réussis 2 fois de suite.</p>
+  <div id="decks"></div>
+  <div class="row">
+    <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="redo"> Revoir aussi les cartes déjà acquises</label>
+  </div>
+  <div class="row"><button class="btn" id="go">C'est parti · série de 15</button></div>
+  <div class="row"><button class="btn ghost" id="reset" style="font-size:14px;padding:8px 12px">Remettre à zéro ma progression</button></div>
+</section>
+
+<section id="play" hidden>
+  <div class="top"><button class="btn ghost" id="quit" style="padding:7px 12px;font-size:14px">← Menu</button><span class="count" id="count"></span></div>
+  <div class="bar"><i id="pbar"></i></div>
+  <div class="stage" id="stage" style="margin-top:14px"></div>
+</section>
+
+<section id="done" hidden>
+  <div class="end"><div class="big">🎉</div><h1>Série terminée !</h1><p class="sub" id="doneTxt"></p>
+  <div class="row" style="justify-content:center"><button class="btn" id="again">Une autre série</button><button class="btn ghost" id="menu">Menu</button></div></div>
+</section>
+</div>
+
+<script>
+/* ---------- LES CARTES ----------
+   type "q" = choix multiple (o[0] est la bonne réponse, mélangée à l'affichage)
+   type "f" = carte à retourner : il dit sa réponse, retourne, puis se note
+   Notations du cours : f(x) = a(x + h)² + k, h = b/2a, k = −Δ/4a, S(−h ; k) */
+const DECKS = {
+F:{name:"Formules", desc:"h, k, Δ, racines, sommet, Im f…", cards:[
+ {t:"f",q:"Écris la forme développée d'une fonction du second degré.",a:"f(x) = ax² + bx + c   (a ≠ 0)"},
+ {t:"f",q:"Écris la forme canonique.",a:"f(x) = a(x + h)² + k",e:"Avec h = b / 2a et k = −Δ / 4a."},
+ {t:"f",q:"Écris la forme factorisée.",a:"f(x) = a(x − x₁)(x − x₂)",e:"x₁ et x₂ sont les racines. Elle n'existe que si Δ ≥ 0."},
+ {t:"q",q:"h = ?",o:["b / 2a","−b / 2a","−Δ / 4a","b / a"],e:"Dans ton cours, h = b / 2a. Le x du sommet, c'est −h."},
+ {t:"q",q:"k = ?",o:["−Δ / 4a","Δ / 4a","b / 2a","−b / 2a"],e:"k est le y du sommet."},
+ {t:"q",q:"Δ = ?",o:["b² − 4ac","b² + 4ac","4ac − b²","−b² − 4ac"]},
+ {t:"q",q:"Les racines (si Δ > 0) :",o:["x = (−b ± √Δ) / 2a","x = (b ± √Δ) / 2a","x = (−b ± Δ) / 2a","x = (−b ± √Δ) / a"]},
+ {t:"f",q:"Les coordonnées du sommet ?",a:"S(−h ; k)",e:"x du sommet = −h · y du sommet = k."},
+ {t:"f",q:"L'équation de l'axe de symétrie ?",a:"As ≡ x = −h",e:"L'axe est vertical et passe par le sommet."},
+ {t:"q",q:"L'ordonnée à l'origine (OAO) :",o:["le point (0 ; c)","le point (c ; 0)","le point (0 ; k)","le point (−h ; 0)"],e:"Quand x = 0, il ne reste que c."},
+ {t:"q",q:"Δ > 0 : combien de racines ?",o:["2 racines","1 racine","aucune racine"]},
+ {t:"q",q:"Δ = 0 : combien de racines ?",o:["1 racine : le sommet est sur l'axe des x","2 racines","aucune racine"]},
+ {t:"q",q:"Δ < 0 : combien de racines ?",o:["aucune racine","1 racine","2 racines"],e:"La parabole ne touche jamais l'axe des x."},
+ {t:"q",q:"Im f si a > 0 :",o:["[ k ; +∞ [","] −∞ ; k ]","[ −h ; +∞ [","ℝ"],e:"a > 0 : parabole ∪, le point le plus bas est le sommet, de hauteur k."},
+ {t:"q",q:"Im f si a < 0 :",o:["] −∞ ; k ]","[ k ; +∞ [","] −∞ ; −h ]","ℝ"],e:"a < 0 : parabole ∩, rien ne dépasse k."},
+ {t:"q",q:"Dom f d'une fonction du second degré :",o:["ℝ","[ k ; +∞ [","] 0 ; +∞ [","ℝ sauf les racines"],e:"On peut remplacer x par n'importe quel nombre."},
+ {t:"q",q:"Si a > 0, f est croissante sur :",o:["[ −h ; +∞ [","] −∞ ; −h ]","[ h ; +∞ [","[ k ; +∞ ["],e:"Elle descend jusqu'au sommet (x = −h), puis elle monte."},
+ {t:"q",q:"Somme des racines x₁ + x₂ = ?",o:["−b / a","b / a","c / a","−c / a"]},
+ {t:"q",q:"Produit des racines x₁ · x₂ = ?",o:["c / a","−b / a","b / a","−c / a"]},
+ {t:"q",q:"a > 0 : la concavité est tournée…",o:["vers le haut ∪","vers le bas ∩"]},
+]},
+T:{name:"Traductions", desc:"Le mot de l'énoncé → ce que je calcule", cards:[
+ {t:"q",q:"« Les racines » (ou « les zéros »), c'est…",o:["les x où f(x) = 0","f(0)","le sommet","les y où x = 0"]},
+ {t:"q",q:"« Abscisse », c'est…",o:["x (l'axe horizontal)","y (l'axe vertical)"]},
+ {t:"q",q:"« Ordonnée », c'est…",o:["y (l'axe vertical)","x (l'axe horizontal)"]},
+ {t:"q",q:"« L'image de 3 par f » :",o:["je calcule f(3)","je résous f(x) = 3"],e:"On connaît x = 3, on cherche y."},
+ {t:"q",q:"« Les antécédents de 3 par f » :",o:["je résous f(x) = 3","je calcule f(3)"],e:"On connaît y = 3, on cherche les x : tout d'un côté, puis Δ."},
+ {t:"q",q:"« Les points d'ordonnée −5 » :",o:["je résous f(x) = −5","je calcule f(−5)"]},
+ {t:"q",q:"« Le point d'abscisse 2 » :",o:["(2 ; f(2))","(f(2) ; 2)","je résous f(x) = 2"]},
+ {t:"q",q:"« Quelle est la hauteur maximale ? »",o:["k : le y du sommet","−h : le x du sommet","c : l'OAO"],e:"Une hauteur, un prix, une aire : c'est un y."},
+ {t:"q",q:"« À quelle distance / pour combien de pièces est-ce maximal ? »",o:["−h : le x du sommet","k : le y du sommet"],e:"Combien, où, quand : c'est un x."},
+ {t:"q",q:"« La perte maximale » :",o:["le minimum du profit (a > 0)","le maximum du profit"],e:"La plus grosse perte = le profit le plus bas."},
+ {t:"q",q:"« La somme des carrés de a et b » :",o:["a² + b²","(a + b)²","a · b"]},
+ {t:"q",q:"« Touche le sol » / « rentre dans l'eau » :",o:["f(x) = 0","f(0)","le sommet"]},
+ {t:"q",q:"« Plus haut que 8 m » (parabole ∩) :",o:["entre les 2 solutions de f(x) = 8","je calcule f(8)","à l'extérieur des 2 solutions"]},
+ {t:"q",q:"« Rencontre la droite y = x + 1 » :",o:["je résous f(x) = x + 1","je calcule f(1)","je résous f(x) = 0"]},
+ {t:"q",q:"« La hauteur de départ » (en x = 0) :",o:["f(0) = c","k","f(x) = 0"],e:"Le départ n'est pas le sommet !"},
+ {t:"q",q:"« Concavité vers le bas » :",o:["a < 0","a > 0","Δ < 0"]},
+ {t:"q",q:"« L'extremum » :",o:["le sommet (maximum ou minimum)","l'OAO","les racines"]},
+ {t:"q",q:"« Le tableau de signe » montre…",o:["où f(x) est +, 0 ou − (avec les racines)","où f monte ou descend (avec le sommet)"]},
+ {t:"q",q:"« Le tableau de variation » montre…",o:["où f monte ou descend (avec le sommet)","où f(x) est +, 0 ou − (avec les racines)"]},
+ {t:"q",q:"« Une colline de pente 0,2 qui part de l'origine » :",o:["y = 0,2x","y = x + 0,2","y = 0,2"]},
+ {t:"q",q:"« Le bénéfice » :",o:["recette − coût","coût − recette","prix × coût"],e:"Et la recette = prix × quantité."},
+ {t:"q",q:"« Les intervalles de croissance » : on répond…",o:["avec des crochets : ] −∞ ; −2 ]","avec une seule valeur : x = −2","avec un point : (−2 ; 3)"]},
+]},
+R:{name:"Les formes", desc:"Reconnaître et lire une expression", cards:[
+ {t:"q",q:"f(x) = −2(x − 4)² + 7 est sous forme…",o:["canonique","développée","factorisée"]},
+ {t:"q",q:"f(x) = x² − 2x − 3 est sous forme…",o:["développée","canonique","factorisée"]},
+ {t:"q",q:"f(x) = (x − 3)(x + 1) est sous forme…",o:["factorisée","développée","canonique"]},
+ {t:"q",q:"f(x) = −0,25x(x − 8) est sous forme…",o:["factorisée","canonique","développée"]},
+ {t:"q",q:"f(x) = (x − 1)² − 4 est sous forme…",o:["canonique","factorisée","développée"]},
+ {t:"q",q:"f(x) = 3x² + 5 est sous forme…",o:["développée (b = 0)","canonique","factorisée"]},
+ {t:"q",q:"f(x) = −x(x + 6) est sous forme…",o:["factorisée","développée","canonique"]},
+ {t:"q",q:"f(x) = −2(x − 4)² + 7 : le sommet ?",o:["(4 ; 7)","(−4 ; 7)","(4 ; −7)","(−2 ; 7)"],e:"(x + h) = (x − 4) → h = −4 → x du sommet = −h = 4. k = 7."},
+ {t:"q",q:"f(x) = (x − 1)² − 4 : h = ?",o:["−1","1","−4","4"],e:"(x + h) = (x − 1) donc h = −1. Le x du sommet est −h = 1."},
+ {t:"q",q:"f(x) = (x − 3)(x + 1) : les racines ?",o:["3 et −1","−3 et 1","3 et 1"],e:"x − 3 = 0 → x = 3 ; x + 1 = 0 → x = −1."},
+ {t:"q",q:"f(x) = −0,25x(x − 8) : les racines ?",o:["0 et 8","−8 et 0","0,25 et 8"]},
+ {t:"q",q:"f(x) = 2x² − 4x + 7 : b = ?",o:["−4","4","2","7"]},
+ {t:"q",q:"f(x) = 3x² + 5 : b = ?",o:["0","5","3"],e:"Il n'y a pas de terme en x : b = 0."},
+ {t:"q",q:"h > 0 : le sommet est…",o:["à gauche de l'axe des y","à droite de l'axe des y","au-dessus de l'axe des x"],e:"Le x du sommet est −h < 0."},
+ {t:"q",q:"x² devient (x − 3)² : c'est…",o:["une translation de 3 vers la droite","une translation de 3 vers la gauche","une translation de 3 vers le haut"],e:"h = −3 < 0 → vers la droite."},
+ {t:"q",q:"x² devient (x + 2)² : c'est…",o:["une translation de 2 vers la gauche","une translation de 2 vers la droite","une translation de 2 vers le bas"],e:"h = 2 > 0 → vers la gauche."},
+ {t:"q",q:"x² devient x² + 5 : c'est…",o:["une translation de 5 vers le haut","une translation de 5 vers la droite","un étirement"]},
+ {t:"q",q:"x² devient −x² : c'est…",o:["une symétrie orthogonale (par rapport à l'axe des x)","une translation vers le bas","une contraction"]},
+ {t:"q",q:"x² devient 3x² : c'est…",o:["un étirement (|a| > 1)","une contraction","une translation"]},
+ {t:"q",q:"x² devient ½x² : c'est…",o:["une contraction (|a| < 1)","un étirement","une symétrie"]},
+]},
+C:{name:"Calculs pièges", desc:"Signes, fractions, développer : là où on perd des points", cards:[
+ {t:"q",q:"(−2)² = ?",o:["4","−4"],e:"Le carré d'un nombre négatif est positif."},
+ {t:"q",q:"−3² = ?",o:["−9","9"],e:"Sans parenthèses, le carré passe avant le moins."},
+ {t:"q",q:"(−4/3) ÷ (−2/3) = ?",o:["2","8/9","−2","1/2"],e:"Diviser par une fraction = multiplier par son inverse : (−4/3) · (−3/2) = 2."},
+ {t:"q",q:"(10/3) ÷ (−2/3) = ?",o:["−5","−20/9","5","−20/3"],e:"(10/3) · (−3/2) = −30/6 = −5."},
+ {t:"q",q:"1 ÷ (2/3) = ?",o:["3/2","2/3","2"],e:"On multiplie par l'inverse : 1 · 3/2."},
+ {t:"q",q:"−4 ÷ (−4/3) = ?",o:["3","−3","16/3"],e:"−4 · (−3/4) = 3."},
+ {t:"q",q:"(−4/3)² = ?",o:["16/9","−16/9","8/3","16/3"]},
+ {t:"q",q:"−4 · (−1/3) · (5/3) = ?",o:["20/9","−20/9","20/3"]},
+ {t:"q",q:"(x − 4)² = ?",o:["x² − 8x + 16","x² − 16","x² + 16","x² − 4x + 16"],e:"(a − b)² = a² − 2ab + b²."},
+ {t:"q",q:"−2(x² − 8x + 16) = ?",o:["−2x² + 16x − 32","−2x² − 16x + 32","−2x² + 16x + 32","−2x² − 8x + 16"],e:"Le −2 multiplie les 3 termes, avec son signe."},
+ {t:"q",q:"a = 1, b = −2, c = −3 : Δ = ?",o:["16","8","−8","4"],e:"(−2)² − 4·1·(−3) = 4 + 12 = 16."},
+ {t:"q",q:"a = −1, b = 4 : le x du sommet ?",o:["2","−2","4"],e:"h = 4 / (−2) = −2, et le x du sommet est −h = 2."},
+ {t:"q",q:"Sommet S(3 ; 4) en forme canonique :",o:["a(x − 3)² + 4","a(x + 3)² + 4","a(x − 4)² + 3"],e:"−h = 3 → h = −3 → (x + h) = (x − 3)."},
+ {t:"q",q:"Racines −3 et 5 en forme factorisée :",o:["a(x + 3)(x − 5)","a(x − 3)(x + 5)","a(x + 3)(x + 5)"]},
+ {t:"q",q:"10 = 9a + 4 → a = ?",o:["2/3","14/9","6"],e:"9a = 6 → a = 6/9 = 2/3."},
+ {t:"q",q:"4 = −15a → a = ?",o:["−4/15","4/15","−15/4"]},
+ {t:"q",q:"−x² + 6x − 5 = 3. Tout d'un côté :",o:["−x² + 6x − 8 = 0","−x² + 6x − 2 = 0","−x² + 6x + 8 = 0"],e:"On enlève 3 des deux côtés : −5 − 3 = −8."},
+ {t:"q",q:"x(−0,016x + 1,4) = 0 → ?",o:["x = 0 ou x = 87,5","x = 1,4","x = −87,5 ou x = 0"],e:"Un produit est nul si un des facteurs est nul : 0,016x = 1,4 → x = 87,5."},
+ {t:"q",q:"La droite y = 3 coupe la parabole en x = 2 et x = 4. Les antécédents de 3 sont…",o:["2 et 4","3","(2 ; 3) et (4 ; 3)"],e:"Des antécédents, ce sont des x."},
+ {t:"q",q:"B(x) = 125x − (¼x² − 40x + 2500) = ?",o:["−¼x² + 165x − 2500","−¼x² + 85x + 2500","¼x² + 165x − 2500"],e:"Le − devant la parenthèse change tous les signes."},
+]}};
+
+/* identifiants stables */
+const ALL = [];
+for (const [d, D] of Object.entries(DECKS)) D.cards.forEach((c, i) => { c.id = d + i; c.deck = d; ALL.push(c); });
+
+/* ---------- mémoire (sur l'appareil) ---------- */
+const KEY = "cartes-2nd-degre-v1";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
+const acquired = c => !!(saved[c.id] && saved[c.id].ok);
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const show = s => ["home", "play", "done"].forEach(x => $(x).hidden = x !== s);
+
+/* ---------- menu ---------- */
+let chosen = new Set(Object.keys(DECKS));
+try { const c = JSON.parse(localStorage.getItem(KEY + "-decks")); if (Array.isArray(c) && c.length) chosen = new Set(c); } catch (e) {}
+function renderHome() {
+  $("decks").innerHTML = "";
+  for (const [d, D] of Object.entries(DECKS)) {
+    const n = D.cards.length, k = D.cards.filter(acquired).length;
+    const el = document.createElement("label"); el.className = "deck";
+    el.innerHTML = `<input type="checkbox" ${chosen.has(d) ? "checked" : ""}><div style="flex:1"><b>${D.name}</b><span>${D.desc}</span><div class="bar"><i style="width:${100 * k / n}%"></i></div></div><span class="pc">${k} / ${n}</span>`;
+    el.querySelector("input").onchange = e => { e.target.checked ? chosen.add(d) : chosen.delete(d); try { localStorage.setItem(KEY + "-decks", JSON.stringify([...chosen])); } catch (x) {} $("go").disabled = !chosen.size; };
+    $("decks").appendChild(el);
+  }
+  $("go").disabled = !chosen.size;
+  show("home");
+}
+
+/* ---------- une série ----------
+   File d'attente : une carte ratée revient 3 cartes plus loin ;
+   réussie une fois, elle revient 6 cartes plus loin ; réussie 2 fois de suite, elle est acquise. */
+let queue = [], streak = {}, total = 0, doneN = 0, missed = 0;
+function start() {
+  const redo = $("redo").checked;
+  let pool = ALL.filter(c => chosen.has(c.deck));
+  let fresh = pool.filter(c => redo || !acquired(c));
+  if (!fresh.length) fresh = pool;            // tout est acquis : on révise tout
+  /* d'abord les cartes déjà ratées avant, puis les autres */
+  fresh = shuffle(fresh).sort((a, b) => ((saved[b.id] || {}).miss || 0) - ((saved[a.id] || {}).miss || 0));
+  queue = fresh.slice(0, 15).map(c => c.id);
+  queue = shuffle(queue); streak = {}; total = queue.length; doneN = 0; missed = 0;
+  show("play"); next();
+}
+function progress() {
+  $("count").textContent = `${doneN} / ${total} acquises`;
+  $("pbar").style.width = (100 * doneN / total) + "%";
+}
+const byId = id => ALL.find(c => c.id === id);
+function reinsert(id, gap) { queue.splice(Math.min(gap, queue.length), 0, id); }
+
+function result(card, ok) {
+  const s = saved[card.id] || (saved[card.id] = {});
+  if (ok) {
+    streak[card.id] = (streak[card.id] || 0) + 1;
+    if (streak[card.id] >= 2) { s.ok = true; doneN++; }
+    else reinsert(card.id, 6);
+  } else {
+    streak[card.id] = 0; s.ok = false; s.miss = (s.miss || 0) + 1; missed++;
+    reinsert(card.id, 3);
+  }
+  save(); progress();
+}
+
+let cur = null;
+function next() {
+  progress();
+  if (!queue.length) { finish(); return; }
+  cur = byId(queue.shift());
+  const st = $("stage"); st.innerHTML = "";
+  const el = document.createElement("div"); el.className = "cardq";
+  el.innerHTML = `<span class="tag">${DECKS[cur.deck].name}</span><div class="q">${cur.q}</div>`;
+  st.appendChild(el);
+  if (cur.t === "q") renderQ(el); else renderF(el);
+}
+
+function renderQ(el) {
+  const box = document.createElement("div"); box.className = "opts"; el.appendChild(box);
+  shuffle(cur.o).forEach(o => {
+    const b = document.createElement("button"); b.className = "opt"; b.textContent = o;
+    b.onclick = () => {
+      const ok = o === cur.o[0];
+      [...box.children].forEach(x => { x.disabled = true; if (x.textContent === cur.o[0]) x.classList.add("right"); });
+      if (!ok) b.classList.add("wrong");
+      const fb = document.createElement("div"); fb.className = "fb " + (ok ? "ok" : "bad");
+      fb.textContent = (ok ? "✔ Juste ! " : "✘ Pas encore. La bonne réponse : " + cur.o[0] + ". ") + (cur.e || "");
+      el.appendChild(fb);
+      result(cur, ok);
+      const n = document.createElement("div"); n.className = "row";
+      n.innerHTML = `<button class="btn" style="width:100%">${ok ? "Suivante →" : "Compris, suivante →"}</button>`;
+      n.querySelector("button").onclick = next; el.appendChild(n); n.querySelector("button").focus();
+    };
+    box.appendChild(b);
+  });
+}
+
+function renderF(el) {
+  const say = document.createElement("div"); say.className = "say";
+  say.textContent = "Dis ta réponse à voix haute (ou écris-la sur une feuille), puis retourne la carte.";
+  el.appendChild(say);
+  const r = document.createElement("button"); r.className = "btn"; r.style.width = "100%"; r.textContent = "Retourner la carte";
+  el.appendChild(r);
+  r.onclick = () => {
+    say.remove(); r.remove();
+    const a = document.createElement("div"); a.className = "ans";
+    a.innerHTML = `<div class="a m">${cur.a}</div>` + (cur.e ? `<div class="e">${cur.e}</div>` : "");
+    el.appendChild(a);
+    const sw = document.createElement("div"); sw.className = "swipe";
+    sw.innerHTML = `<button class="btn no">← Je ne savais pas</button><button class="btn yes">Je savais →</button>`;
+    el.appendChild(sw);
+    const h = document.createElement("div"); h.className = "hintsw"; h.textContent = "ou fais glisser la carte : à gauche = pas su, à droite = su"; el.appendChild(h);
+    const go = ok => { el.style.transform = `translateX(${ok ? 120 : -120}%) rotate(${ok ? 12 : -12}deg)`; el.style.opacity = 0; result(cur, ok); setTimeout(next, 230); };
+    sw.querySelector(".no").onclick = () => go(false);
+    sw.querySelector(".yes").onclick = () => go(true);
+    /* glisser au doigt */
+    let x0 = null, dx = 0;
+    el.onpointerdown = e => { if (e.target.closest("button")) return; x0 = e.clientX; dx = 0; el.style.transition = "none"; el.setPointerCapture(e.pointerId); };
+    el.onpointermove = e => { if (x0 === null) return; dx = e.clientX - x0; el.style.transform = `translateX(${dx}px) rotate(${dx / 25}deg)`; el.style.background = dx > 40 ? "var(--ok-soft)" : dx < -40 ? "var(--bad-soft)" : ""; };
+    el.onpointerup = el.onpointercancel = () => { if (x0 === null) return; x0 = null; el.style.transition = ""; el.style.background = "";
+      if (Math.abs(dx) > 90) go(dx > 0); else el.style.transform = ""; };
+  };
+}
+
+function finish() {
+  const left = ALL.filter(c => chosen.has(c.deck) && !acquired(c)).length;
+  $("doneTxt").textContent = `${total} cartes acquises dans cette série, avec ${missed} erreur${missed > 1 ? "s" : ""} en route. ` +
+    (left ? `Il te reste ${left} carte${left > 1 ? "s" : ""} à acquérir.` : "Tu as acquis toutes les cartes choisies !");
+  show("done");
+}
+
+$("go").onclick = start;
+$("again").onclick = start;
+$("menu").onclick = renderHome;
+$("quit").onclick = renderHome;
+$("reset").onclick = () => { if (confirm("Effacer ta progression ?")) { saved = {}; save(); renderHome(); } };
+document.addEventListener("keydown", e => {
+  if ($("play").hidden) return;
+  const no = document.querySelector(".swipe .no"), yes = document.querySelector(".swipe .yes");
+  if (e.key === "ArrowLeft" && no) no.click();
+  if (e.key === "ArrowRight" && yes) yes.click();
+});
+renderHome();
+</script>
+</body>
+</html>
