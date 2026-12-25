@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Coefficients saisonniers · le jeu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bleu:#0D5CE7;--azur:#0090F0;--cyan:#00C0FC;--violet:#7878F0;--lilas:#C084FC;--marine:#0A1326;--gris:#64748B;--brume:#F1F6FE;
+--bg:#fff;--ink:var(--marine);--card:#fff;--line:#dbe3ee;--soft:var(--brume);--ok:#0D5CE7;--ko:#7878F0}
+@media (prefers-color-scheme:dark){:root{--bg:#0A1326;--ink:#eef3fc;--card:#121d36;--line:#24324f;--soft:#16223d;--gris:#9aa8bf;--ok:#3b8cff;--ko:#a3a3ff}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 40% at 0% 100%,rgba(0,192,252,.28),transparent 70%),radial-gradient(55% 35% at 100% 0%,rgba(192,132,252,.25),transparent 70%)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--azur);outline-offset:2px}
+.wrap{max-width:620px;margin:auto;padding:max(18px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.pill{border:1.5px solid var(--ink);border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.mono{font-family:"Space Mono",monospace;font-weight:700;color:var(--bleu)}
+@media (prefers-color-scheme:dark){.mono{color:var(--ok)}}
+h1{font-size:clamp(32px,8vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:0 0 8px}
+h1 span{color:var(--bleu)}
+@media (prefers-color-scheme:dark){h1 span{color:var(--ok)}}
+.lead{color:var(--gris);margin:0 0 18px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 16px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--bleu),var(--lilas));transition:width .3s}
+.stats{display:flex;justify-content:space-between;font-size:14px;color:var(--gris)}
+.q{background:var(--bleu);color:#fff;border-radius:22px;padding:22px 20px 24px;margin-bottom:14px}
+.q small{font-family:"Space Mono",monospace;opacity:.8;font-size:13px}
+.q h2{font-size:clamp(21px,5.4vw,26px);font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:8px 0 0}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;min-height:54px;font-weight:600;font-size:17px}
+.opt:hover:not(:disabled){border-color:var(--bleu)}
+.opt.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{background:var(--ko);border-color:var(--ko);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;border-radius:18px;padding:16px;background:var(--soft)}
+.fb b{font-size:18px}
+.fb .c{display:inline-block;margin-top:8px;font-size:14px;color:var(--gris)}
+.btn{border:0;background:var(--bleu);color:#fff;border-radius:99px;padding:12px 22px;min-height:48px;font-weight:700;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.end{text-align:center;padding-top:10px}
+.circle{width:150px;height:150px;border-radius:50%;background:var(--bleu);color:#fff;display:grid;place-items:center;margin:16px auto;font:700 40px "Space Mono",monospace}
+.miss{text-align:left;background:var(--soft);border-radius:18px;padding:14px 18px;margin-top:10px}
+.miss li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span class="pill">Stat 3.3 · Coefficients saisonniers</span><span class="mono" id="cnt"></span></div>
+  <h1>Le jeu des <span>coefficients saisonniers.</span></h1>
+  <p class="lead">Une carte réussie sort du paquet. Une carte ratée revient un peu plus tard. Le paquet est fini quand tout est réussi.</p>
+  <div class="stats"><span id="left"></span><span id="first"></span></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="game"></div>
+</div>
+<script>
+{
+const Q=[
+{q:"Les coefficients saisonniers servent à…",o:["corriger la prévision de la droite quand l'activité varie selon la saison","calculer la pente de la droite","remplacer la calculatrice","calculer r"],e:"La droite donne la tendance. Le coefficient ajoute l'effet de la saison (rentrée, Noël, été…).",c:"07"},
+{q:"Méthode des coefficients saisonniers : la toute première étape, c'est…",o:["calculer la droite y′ = ax + b","calculer les coefficients","multiplier par 1,25","faire la moyenne des y"],e:"① droite · ② y′ pour chaque période · ③ y / y′ · ④ moyenne par période · ⑤ y′ futur · ⑥ × coefficient.",c:"07"},
+{q:"y′, c'est…",o:["la valeur que donne la droite pour cette période (théorique)","la valeur réellement observée","le coefficient saisonnier","la pente"],e:"y = le réel, y′ = ce que prévoit la tendance pour ce x.",c:"07"},
+{q:"y / y′, c'est…",o:["le réel divisé par le théorique","le théorique divisé par le réel","a divisé par b","y multiplié par y′"],e:"Réel ÷ théorique : il dit si la période est au-dessus ou en dessous de la tendance.",c:"07"},
+{q:"Une période a y / y′ = 1,2. Elle est…",o:["20 % au-dessus de la tendance","20 % en dessous de la tendance","exactement sur la tendance","1,2 % au-dessus"],e:"1,2 = 1 + 0,2 : 20 % de plus que ce que prévoit la droite.",c:"07"},
+{q:"Une période a y / y′ = 0,8. Elle est…",o:["20 % en dessous de la tendance","80 % en dessous de la tendance","20 % au-dessus de la tendance","sur la tendance"],e:"0,8 = 1 − 0,2 : 20 % de moins que la droite.",c:"07"},
+{q:"Le coefficient saisonnier du T1, c'est…",o:["la moyenne des y / y′ de tous les T1","la moyenne de toute la colonne y / y′","le y / y′ du dernier T1","le plus grand y / y′"],e:"Moyenne arithmétique par période équivalente : tous les T1 ensemble.",c:"08"},
+{q:"Les y / y′ des T3 valent 0,8 · 0,7 · 0,6. Coefficient du T3 ?",o:["0,7","2,1","0,6","0,8"],e:"(0,8 + 0,7 + 0,6) / 3 = 2,1 / 3 = 0,7.",c:"08"},
+{q:"Coefficient du T1 = 0,75. Interprétation ?",o:["inférieur de 25 % à ce qu'il serait sans influence saisonnière","75 % du CA annuel est fait au T1","supérieur de 75 % à la tendance","le T1 baisse de 0,75 par an"],e:"0,75 = 1 − 0,25 : la saison tire le T1 25 % sous la tendance.",c:"08"},
+{q:"Coefficient du T3 = 1,33. Interprétation ?",o:["supérieur de 33 % à ce qu'il serait sans influence saisonnière","inférieur de 33 %","133 % du CA annuel","le T3 augmente de 1,33 par an"],e:"1,33 = 1 + 0,33 : la saison pousse le T3 33 % au-dessus de la tendance.",c:"08"},
+{q:"Un coefficient saisonnier égal à 1 veut dire…",o:["pas d'effet de saison","la meilleure période","une valeur nulle","une erreur"],e:"En moyenne y = y′ : la saison ne pousse ni vers le haut ni vers le bas.",c:"08"},
+{q:"Des données par quadrimestre : combien de coefficients saisonniers calcules-tu ?",o:["3","4","2","12"],e:"Un coefficient par période de l'année : Q1, Q2, Q3.",c:"08"},
+{q:"Une série commence au T4 2022 (x = 1). Le y / y′ de x = 1 compte pour le coefficient du…",o:["T4","T1","aucun trimestre","tous les trimestres"],e:"x = 1 est un 4e trimestre : il va avec les autres T4.",c:"08"},
+{q:"La prévision corrigée, c'est…",o:["y′ (au x futur) × coefficient de la même période","y′ ÷ coefficient","la valeur réelle de l'an passé × coefficient","a × coefficient"],e:"Étapes 5 et 6 : la droite au x futur, multipliée par le coefficient de la même période.",c:"09"},
+{q:"La droite prévoit y′ = 100 pour un T2. Coefficient du T2 = 1,2. Prévision corrigée ?",o:["120","100","83,33","101,2"],e:"100 × 1,2 = 120.",c:"09"},
+{q:"La droite prévoit y′ = 200 pour un T4. Coefficient du T4 = 0,5. Prévision corrigée ?",o:["100","400","200","199,5"],e:"200 × 0,5 = 100.",c:"09"},
+{q:"Tu veux la prévision corrigée du T3 2026. Tu multiplies par…",o:["le coefficient du T3","le coefficient du T1","la moyenne des 4 coefficients","le dernier y / y′"],e:"Toujours le coefficient de la même période.",c:"09"},
+{q:"On te demande seulement la prévision corrigée du T1 2026. Quels coefficients calcules-tu ?",o:["seulement celui du T1","les 4","aucun","T1 et T4"],e:"Le cours : « ne calculez que ce qui est nécessaire ».",c:"09"},
+{q:"T1 et T2 sont déjà réalisés. « Prévision pour toute l'année » =",o:["T1 + T2 réalisés + T3 + T4 prévus (corrigés)","4 prévisions corrigées","y′ × 4","la moyenne des 4 trimestres"],e:"On garde ce qui est déjà connu et on ajoute les prévisions des trimestres restants.",c:"09"},
+{q:"Coefficients : T1 0,9 · T2 1,25 · T3 1 · T4 0,82. Le trimestre le plus fort ?",o:["T2","T1","T3","T4"],e:"Le plus grand coefficient : 25 % au-dessus de la tendance.",c:"10"},
+{q:"Coefficients : T1 0,9 · T2 1,25 · T3 1 · T4 0,82. Le trimestre le plus faible ?",o:["T4","T1","T3","T2"],e:"Le plus petit coefficient : 18 % sous la tendance.",c:"10"},
+{q:"Sans calcul : chaque S2 est en dessous du S1 qui le précède. Le plus petit coefficient est celui du…",o:["S2","S1","les deux sont égaux","impossible à dire"],e:"Une période toujours sous la tendance a un coefficient < 1.",c:"10"},
+{q:"Un magasin de jouets : quel trimestre aura sans doute le plus grand coefficient ?",o:["T4 (Noël)","T1","T2","T3"],e:"Lire sans calcul : la saison forte a le coefficient le plus grand.",c:"10"}
+];
+const N=Q.length,$=id=>document.getElementById(id),G=$("game");
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S;
+function fresh(){S={deck:mix(Q.map((_,i)=>i)),done:0,firstOk:0,seen:[],ans:null,order:null,miss:[]};next()}
+function next(){S.ans=null;if(S.deck.length)S.order=mix(Q[S.deck[0]].o.map((_,i)=>i));draw()}
+function draw(){
+  $("cnt").textContent=String(S.done).padStart(2,"0")+" / "+N;
+  $("left").textContent=S.deck.length+" carte"+(S.deck.length>1?"s":"")+" dans le paquet";
+  $("first").textContent=S.seen.length?"Du premier coup : "+S.firstOk+" / "+S.seen.length:"";
+  $("prog").style.width=(S.done/N*100)+"%";
+  if(!S.deck.length){
+    const pct=Math.round(S.firstOk/N*100);
+    G.innerHTML=`<div class="end"><div class="circle">${pct} %</div><b>réussies du premier coup</b>
+    <p class="lead">${pct>=80?"Solide. Passe au dossier papier.":"Relis les cartes ci-dessous du traducteur, puis refais une partie."}</p>
+    ${S.miss.length?`<div class="miss"><b>Cartes du traducteur à relire</b><ul>${[...new Set(S.miss)].sort().map(c=>`<li>Carte ${c}</li>`).join("")}</ul></div>`:""}
+    <button class="btn" id="again">Nouvelle partie</button></div>`;
+    $("again").onclick=fresh;return;
+  }
+  const qi=S.deck[0],q=Q[qi],a=S.ans;
+  G.innerHTML=`<div class="q"><small>Carte ${q.c} du traducteur</small><h2>${q.q}</h2></div>
+  <div class="opts">${S.order.map(oi=>`<button class="opt ${a===null?"":oi===0?"good":oi===a?"bad":""}" data-o="${oi}" ${a!==null?"disabled":""}>${q.o[oi]}</button>`).join("")}</div>
+  ${a===null?"":`<div class="fb" id="fb"><b>${a===0?"Juste.":"Pas tout à fait."}</b><div>${q.e}</div>
+  <span class="c">${a===0?"Cette carte sort du paquet.":"Elle reviendra un peu plus tard. 📚 Relis la carte "+q.c+"."}</span><br>
+  <button class="btn" id="nx">Suivante</button></div>`}`;
+  G.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.o));
+  if(a!==null){$("nx").onclick=()=>{advance();window.scrollTo({top:0})};$("fb").scrollIntoView({block:"end",behavior:"smooth"})}
+}
+function answer(oi){
+  const qi=S.deck[0];S.ans=oi;
+  if(!S.seen.includes(qi)){S.seen.push(qi);if(oi===0)S.firstOk++}
+  if(oi!==0)S.miss.push(Q[qi].c);
+  draw();
+}
+function advance(){
+  const qi=S.deck.shift();
+  if(S.ans===0)S.done++;
+  else{const at=Math.min(S.deck.length,3+Math.floor(Math.random()*4));S.deck.splice(at,0,qi)}
+  next();
+}
+fresh();
+}
+</script>
+</body>
+</html>

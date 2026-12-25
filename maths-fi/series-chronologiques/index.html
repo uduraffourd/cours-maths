@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Séries chronologiques · le jeu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bleu:#0D5CE7;--azur:#0090F0;--cyan:#00C0FC;--violet:#7878F0;--lilas:#C084FC;--marine:#0A1326;--gris:#64748B;--brume:#F1F6FE;
+--bg:#fff;--ink:var(--marine);--card:#fff;--line:#dbe3ee;--soft:var(--brume);--ok:#0D5CE7;--ko:#7878F0}
+@media (prefers-color-scheme:dark){:root{--bg:#0A1326;--ink:#eef3fc;--card:#121d36;--line:#24324f;--soft:#16223d;--gris:#9aa8bf;--ok:#3b8cff;--ko:#a3a3ff}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 40% at 0% 100%,rgba(0,192,252,.28),transparent 70%),radial-gradient(55% 35% at 100% 0%,rgba(192,132,252,.25),transparent 70%)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--azur);outline-offset:2px}
+.wrap{max-width:620px;margin:auto;padding:max(18px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.pill{border:1.5px solid var(--ink);border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.mono{font-family:"Space Mono",monospace;font-weight:700;color:var(--bleu)}
+@media (prefers-color-scheme:dark){.mono{color:var(--ok)}}
+h1{font-size:clamp(32px,8vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:0 0 8px}
+h1 span{color:var(--bleu)}
+@media (prefers-color-scheme:dark){h1 span{color:var(--ok)}}
+.lead{color:var(--gris);margin:0 0 18px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 16px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--bleu),var(--lilas));transition:width .3s}
+.stats{display:flex;justify-content:space-between;font-size:14px;color:var(--gris)}
+.q{background:var(--bleu);color:#fff;border-radius:22px;padding:22px 20px 24px;margin-bottom:14px}
+.q small{font-family:"Space Mono",monospace;opacity:.8;font-size:13px}
+.q h2{font-size:clamp(21px,5.4vw,26px);font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:8px 0 0}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;min-height:54px;font-weight:600;font-size:17px}
+.opt:hover:not(:disabled){border-color:var(--bleu)}
+.opt.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{background:var(--ko);border-color:var(--ko);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;border-radius:18px;padding:16px;background:var(--soft)}
+.fb b{font-size:18px}
+.fb .c{display:inline-block;margin-top:8px;font-size:14px;color:var(--gris)}
+.btn{border:0;background:var(--bleu);color:#fff;border-radius:99px;padding:12px 22px;min-height:48px;font-weight:700;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.end{text-align:center;padding-top:10px}
+.circle{width:150px;height:150px;border-radius:50%;background:var(--bleu);color:#fff;display:grid;place-items:center;margin:16px auto;font:700 40px "Space Mono",monospace}
+.miss{text-align:left;background:var(--soft);border-radius:18px;padding:14px 18px;margin-top:10px}
+.miss li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span class="pill">Stat 3.2 · Séries chronologiques</span><span class="mono" id="cnt"></span></div>
+  <h1>Le jeu des <span>séries chronologiques.</span></h1>
+  <p class="lead">Une carte réussie sort du paquet. Une carte ratée revient un peu plus tard. Le paquet est fini quand tout est réussi.</p>
+  <div class="stats"><span id="left"></span><span id="first"></span></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="game"></div>
+</div>
+<script>
+{
+const Q=[
+{q:"Une série chronologique, c'est…",o:["une même variable observée au fil du temps (années, trimestres…)","deux variables quelconques sans lien avec le temps","un tableau de classes avec des effectifs","une liste de pourcentages"],e:"Le CA année après année, les ventes trimestre après trimestre : x = le temps, y = la valeur observée.",c:"01"},
+{q:"Une série va de 2014 à 2021. Dans la calculatrice, l'année 2014 devient…",o:["x = 1","x = 2014","x = 0","x = 14"],e:"On numérote les périodes : la 1re vaut x = 1. Jamais l'année.",c:"01"},
+{q:"Une série va de 2014 à 2021. Combien de couples (x ; y) encodes-tu ?",o:["8","7","4","2021"],e:"De 2014 à 2021 inclus : 8 années, donc x = 1 à 8.",c:"01"},
+{q:"Pourquoi encoder x = 1, 2, 3… plutôt que les années ?",o:["c'est la méthode du cours : x = le numéro de la période","parce que la calculatrice refuse les années","parce que les années sont des y","pour que a soit toujours positif"],e:"Le cours numérote les périodes. Avec x = 2014, 2015… on obtient une autre droite et des prévisions fausses.",c:"01"},
+{q:"Une série va de 2019 à 2024 (x = 1 à 6). Pour prévoir 2027, x = ?",o:["9","8","7","2027"],e:"2024 = 6, 2025 = 7, 2026 = 8, 2027 = 9.",c:"03"},
+{q:"Une série va de 2020 à 2024. Pour prévoir 2026, x = ?",o:["7","6","5","2026"],e:"2020 = 1 … 2024 = 5, 2025 = 6, 2026 = 7.",c:"03"},
+{q:"Ventes par trimestre à partir de 2018 T1 (x = 1). Le T1 de 2019, c'est…",o:["x = 5","x = 1","x = 2","x = 4"],e:"x continue d'une année à l'autre : 2018 = 1 à 4, donc 2019 T1 = 5.",c:"06"},
+{q:"Ventes par trimestre à partir de 2018 T1 (x = 1). x = 6, c'est…",o:["2019 T2","2018 T2","2019 T1","2020 T2"],e:"2018 = 1 à 4, 2019 T1 = 5, 2019 T2 = 6.",c:"06"},
+{q:"Des données par quadrimestre : combien de périodes par an ?",o:["3","4","2","12"],e:"Quadrimestre = 4 mois : janvier-avril, mai-août, septembre-décembre.",c:"06"},
+{q:"Des données par semestre : combien de périodes par an ?",o:["2","3","4","6"],e:"Semestre = 6 mois : S1 et S2.",c:"06"},
+{q:"Une série commence au T4 2022 (x = 1). Le T1 2023, c'est…",o:["x = 2","x = 1","x = 5","x = 4"],e:"x = 1 est le T4 2022, la période suivante est le T1 2023 : x = 2.",c:"06"},
+{q:"La droite d'une série chronologique (y′ = ax + b) se calcule…",o:["à la calculatrice, en régression, avec x = 1, 2, 3…","en reliant le premier et le dernier point","avec la moyenne des y seulement","avec la médiane"],e:"Comme au chapitre 3.1 : mode 2 variables, x = numéros des périodes, y = les valeurs.",c:"02"},
+{q:"CA en milliers d'€ : y′ = 175 x + 3 800. Que veut dire a = 175 ?",o:["le CA augmente en moyenne de 175 000 € par an","le CA augmente de 175 € par an","le CA de départ est 175 000 €","le CA augmente de 175 % par an"],e:"a = variation par période. Attention à l'unité : 175 milliers d'€ = 175 000 €.",c:"02"},
+{q:"Dans y′ = ax + b, a est négatif. La tendance est…",o:["à la baisse","à la hausse","stable","impossible à dire"],e:"a < 0 : chaque période fait perdre a en moyenne.",c:"02"},
+{q:"Une série va de 2014 à 2021 (x = 1 à 8). b, c'est la valeur de la tendance en…",o:["2013 (x = 0)","2014 (x = 1)","2021","moyenne sur toute la série"],e:"b = la valeur à x = 0 : la période juste avant la première.",c:"02"},
+{q:"Prévoir la valeur d'une année future : je…",o:["trouve son x, puis je le remplace dans y′ = ax + b","remplace y par l'année","isole x","calcule la moyenne des y"],e:"x connu → on remplace et on calcule y′ (carte 03).",c:"03"},
+{q:"y′ = 100 x + 1 000. Prévision pour x = 5 ?",o:["1 500","1 005","5 100","600"],e:"100 × 5 + 1 000 = 500 + 1 000 = 1 500.",c:"03"},
+{q:"Un élève remplace x par 2023 dans y′ = ax + b. Son erreur ?",o:["x est le numéro de la période, pas l'année","il fallait remplacer y","il fallait arrondir a","aucune erreur"],e:"Toujours convertir l'année en numéro de période avant de remplacer.",c:"03"},
+{q:"« À partir de quelle année atteindra-t-on 6 000 ? » Je…",o:["remplace y par 6 000 et j'isole x","remplace x par 6 000","calcule la moyenne des y","multiplie par un coefficient saisonnier"],e:"6 000 = ax + b → x = (6 000 − b) / a.",c:"04"},
+{q:"y′ = 100 x + 1 000. Pour quel x atteint-on 2 000 ?",o:["10","20","1 000","3"],e:"2 000 = 100 x + 1 000 → 1 000 = 100 x → x = 10.",c:"04"},
+{q:"Pour atteindre l'objectif, tu trouves x = 12,14. Tu réponds…",o:["la 13e période","la 12e période","la 12,14e période","on ne peut pas répondre"],e:"À la 12e période, on n'y est pas encore : on prend la période entière suivante.",c:"04"},
+{q:"Une série commence en 2014 (x = 1). La 13e période, c'est l'année…",o:["2026","2027","2025","2013"],e:"x = 0 = 2013, donc x = 13 → 2013 + 13 = 2026.",c:"04"},
+{q:"Dans un tableau en milliers d'€, la prévision vaut 5 625,14. En euros, ça fait…",o:["5 625 140 €","5 625,14 €","562 514 €","56 251 400 €"],e:"Milliers d'€ : on multiplie par 1 000.",c:"03"},
+{q:"Une année a été touchée par une grève (valeur anormalement basse). On peut…",o:["retirer ce couple (x ; y) du calcul","remplacer la valeur par 0","renuméroter toutes les années","doubler la valeur"],e:"Donnée accidentelle : on retire le couple, les autres gardent leur numéro.",c:"05"},
+{q:"On retire la 7e période (accident). La 8e période devient…",o:["toujours x = 8","x = 7","x = 0","x = 9"],e:"On ne renumérote pas : la 8e période reste x = 8.",c:"05"}
+];
+const N=Q.length,$=id=>document.getElementById(id),G=$("game");
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S;
+function fresh(){S={deck:mix(Q.map((_,i)=>i)),done:0,firstOk:0,seen:[],ans:null,order:null,miss:[]};next()}
+function next(){S.ans=null;if(S.deck.length)S.order=mix(Q[S.deck[0]].o.map((_,i)=>i));draw()}
+function draw(){
+  $("cnt").textContent=String(S.done).padStart(2,"0")+" / "+N;
+  $("left").textContent=S.deck.length+" carte"+(S.deck.length>1?"s":"")+" dans le paquet";
+  $("first").textContent=S.seen.length?"Du premier coup : "+S.firstOk+" / "+S.seen.length:"";
+  $("prog").style.width=(S.done/N*100)+"%";
+  if(!S.deck.length){
+    const pct=Math.round(S.firstOk/N*100);
+    G.innerHTML=`<div class="end"><div class="circle">${pct} %</div><b>réussies du premier coup</b>
+    <p class="lead">${pct>=80?"Solide. Passe au dossier papier.":"Relis les cartes ci-dessous du traducteur, puis refais une partie."}</p>
+    ${S.miss.length?`<div class="miss"><b>Cartes du traducteur à relire</b><ul>${[...new Set(S.miss)].sort().map(c=>`<li>Carte ${c}</li>`).join("")}</ul></div>`:""}
+    <button class="btn" id="again">Nouvelle partie</button></div>`;
+    $("again").onclick=fresh;return;
+  }
+  const qi=S.deck[0],q=Q[qi],a=S.ans;
+  G.innerHTML=`<div class="q"><small>Carte ${q.c} du traducteur</small><h2>${q.q}</h2></div>
+  <div class="opts">${S.order.map(oi=>`<button class="opt ${a===null?"":oi===0?"good":oi===a?"bad":""}" data-o="${oi}" ${a!==null?"disabled":""}>${q.o[oi]}</button>`).join("")}</div>
+  ${a===null?"":`<div class="fb" id="fb"><b>${a===0?"Juste.":"Pas tout à fait."}</b><div>${q.e}</div>
+  <span class="c">${a===0?"Cette carte sort du paquet.":"Elle reviendra un peu plus tard. 📚 Relis la carte "+q.c+"."}</span><br>
+  <button class="btn" id="nx">Suivante</button></div>`}`;
+  G.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.o));
+  if(a!==null){$("nx").onclick=()=>{advance();window.scrollTo({top:0})};$("fb").scrollIntoView({block:"end",behavior:"smooth"})}
+}
+function answer(oi){
+  const qi=S.deck[0];S.ans=oi;
+  if(!S.seen.includes(qi)){S.seen.push(qi);if(oi===0)S.firstOk++}
+  if(oi!==0)S.miss.push(Q[qi].c);
+  draw();
+}
+function advance(){
+  const qi=S.deck.shift();
+  if(S.ans===0)S.done++;
+  else{const at=Math.min(S.deck.length,3+Math.floor(Math.random()*4));S.deck.splice(at,0,qi)}
+  next();
+}
+fresh();
+}
+</script>
+</body>
+</html>
