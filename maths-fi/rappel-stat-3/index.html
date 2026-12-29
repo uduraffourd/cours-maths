@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Rappel Stat 3 · le jeu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bleu:#0D5CE7;--azur:#0090F0;--cyan:#00C0FC;--violet:#7878F0;--lilas:#C084FC;--marine:#0A1326;--gris:#64748B;--brume:#F1F6FE;
+--bg:#fff;--ink:var(--marine);--card:#fff;--line:#dbe3ee;--soft:var(--brume);--ok:#0D5CE7;--ko:#7878F0}
+@media (prefers-color-scheme:dark){:root{--bg:#0A1326;--ink:#eef3fc;--card:#121d36;--line:#24324f;--soft:#16223d;--gris:#9aa8bf;--ok:#3b8cff;--ko:#a3a3ff}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 40% at 0% 100%,rgba(0,192,252,.28),transparent 70%),radial-gradient(55% 35% at 100% 0%,rgba(192,132,252,.25),transparent 70%)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--azur);outline-offset:2px}
+.wrap{max-width:620px;margin:auto;padding:max(18px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.pill{border:1.5px solid var(--ink);border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.mono{font-family:"Space Mono",monospace;font-weight:700;color:var(--bleu)}
+@media (prefers-color-scheme:dark){.mono{color:var(--ok)}}
+h1{font-size:clamp(32px,8vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:0 0 8px}
+h1 span{color:var(--bleu)}
+@media (prefers-color-scheme:dark){h1 span{color:var(--ok)}}
+.lead{color:var(--gris);margin:0 0 18px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 16px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--bleu),var(--lilas));transition:width .3s}
+.stats{display:flex;justify-content:space-between;font-size:14px;color:var(--gris)}
+.q{background:var(--bleu);color:#fff;border-radius:22px;padding:22px 20px 24px;margin-bottom:14px}
+.q small{font-family:"Space Mono",monospace;opacity:.8;font-size:13px}
+.q h2{font-size:clamp(21px,5.4vw,26px);font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:8px 0 0}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;min-height:54px;font-weight:600;font-size:17px}
+.opt:hover:not(:disabled){border-color:var(--bleu)}
+.opt.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{background:var(--ko);border-color:var(--ko);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;border-radius:18px;padding:16px;background:var(--soft)}
+.fb b{font-size:18px}
+.fb .c{display:inline-block;margin-top:8px;font-size:14px;color:var(--gris)}
+.btn{border:0;background:var(--bleu);color:#fff;border-radius:99px;padding:12px 22px;min-height:48px;font-weight:700;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.end{text-align:center;padding-top:10px}
+.circle{width:150px;height:150px;border-radius:50%;background:var(--bleu);color:#fff;display:grid;place-items:center;margin:16px auto;font:700 40px "Space Mono",monospace}
+.miss{text-align:left;background:var(--soft);border-radius:18px;padding:14px 18px;margin-top:10px}
+.miss li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span class="pill">Stat 3 · Rappel</span><span class="mono" id="cnt"></span></div>
+  <h1>x ou y ? <span>Bonne ou mauvaise saison ?</span></h1>
+  <p class="lead">Une carte réussie sort du paquet. Une carte ratée revient un peu plus tard. Le paquet est fini quand tout est réussi.</p>
+  <div class="stats"><span id="left"></span><span id="first"></span></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="game"></div>
+</div>
+<script>
+{
+const Q=[
+{q:"Dans un ajustement linéaire, la variable <b>explicative</b> x, c'est…",o:["la cause : celle qui fait bouger l'autre","la conséquence : celle qu'on veut prévoir","toujours celle de la 1<sup>re</sup> ligne du tableau","toujours la plus grande des deux"],e:"x explique, y est expliquée. Truc : « y dépend de x ».",c:"01 (ajustements)"},
+{q:"La variable <b>expliquée</b> y, c'est…",o:["la conséquence : celle qui dépend de l'autre","la cause","celle qu'on choisit librement","celle écrite en premier dans l'énoncé"],e:"y = ce qui change à cause de x. C'est elle qu'on prévoit avec la droite.",c:"01 (ajustements)"},
+{q:"Un glacier note la température et le nombre de cornets vendus. La variable explicative x est…",o:["la température","le nombre de cornets vendus","les deux","aucune des deux"],e:"Il fait chaud → on vend plus de glaces. Les glaces ne changent pas la météo. x = température.",c:"01 (ajustements)"},
+{q:"Température selon l'altitude. Le tableau donne la température en 1<sup>re</sup> ligne et l'altitude en 2<sup>e</sup>. x est…",o:["l'altitude","la température, puisqu'elle est en 1<sup>re</sup> ligne","on ne peut pas savoir","le numéro de la colonne"],e:"Monter fait baisser la température, jamais l'inverse. L'ordre des lignes ne compte pas : on raisonne sur la cause.",c:"01 (ajustements)"},
+{q:"Le test qui marche à tous les coups pour trouver x :",o:["« Est-ce que A fait changer B ? » Si oui, A = x","prendre la colonne avec les plus petits nombres","prendre la 1<sup>re</sup> ligne","prendre celle qui a une unité en €"],e:"On teste les deux sens. Le sens qui a du sens donne x → y.",c:"01 (ajustements)"},
+{q:"Budget publicitaire et chiffre d'affaires d'une entreprise. y est…",o:["le chiffre d'affaires","le budget publicitaire","les deux","le temps"],e:"On dépense en pub pour vendre plus : la pub (x) explique le CA (y).",c:"01 (ajustements)"},
+{q:"Une société teste : elle <b>envoie</b> chaque jour un nombre différent de livreurs et <b>compte</b> les livraisons réalisées. x est…",o:["le nombre de livreurs (ce qu'elle choisit)","le nombre de livraisons (ce qu'elle mesure)","le nombre de jours","on ne peut pas savoir"],e:"Ce qu'on choisit ou qu'on fait varier = la cause = x. Ce qu'on observe ensuite = y.",c:"01 (ajustements)"},
+{q:"Nombre d'heures d'étude et note à l'examen. x est…",o:["le nombre d'heures d'étude","la note à l'examen","les deux","aucune"],e:"Étudier plus fait monter la note. La note ne crée pas les heures. x = heures.",c:"01 (ajustements)"},
+{q:"Nombre d'agents de sécurité et nombre de vols dans un magasin. y est…",o:["le nombre de vols","le nombre d'agents","les deux","le magasin"],e:"Plus d'agents → moins de vols. Les agents (x) expliquent les vols (y), même si la relation est négative.",c:"01 (ajustements)"},
+{q:"Dans une série chronologique (CA année par année), x est toujours…",o:["le temps : 1, 2, 3…","le chiffre d'affaires","l'année écrite en entier (2019, 2020…)","le coefficient"],e:"En série chronologique, c'est le temps qui « explique » : x = 1, 2, 3… jamais l'année.",c:"01 (séries)"},
+{q:"On connaît x et on cherche y. Je fais…",o:["je remplace x dans y = ax + b","je résous ax + b = y pour trouver x","je divise a par b","je prends r"],e:"y inconnu → je calcule directement. Si c'est x qui est inconnu, j'isole x.",c:"05 (ajustements)"},
+{q:"« Quelle température faut-il pour vendre 300 glaces ? » Le 300, c'est…",o:["un y (on cherche x)","un x (on cherche y)","le coefficient a","r"],e:"300 glaces = la conséquence = y. On isole x : x = (300 − b) / a.",c:"06 (ajustements)"},
+{q:"Un coefficient saisonnier de 1,3 au T4 veut dire que le T4 est…",o:["30 % au-dessus de la tendance : une bonne période","30 % en dessous de la tendance","1,3 % au-dessus","exactement sur la tendance"],e:"1,3 = 1 + 0,3 → +30 % par rapport à ce qu'il serait sans effet saisonnier.",c:"08 (séries)"},
+{q:"Un coefficient saisonnier de 0,7 au T1 veut dire que le T1 est…",o:["30 % en dessous de la tendance : une mauvaise période","70 % en dessous de la tendance","30 % au-dessus de la tendance","70 % au-dessus"],e:"0,7 = 1 − 0,3 → −30 %. Piège : ce n'est pas « −70 % ».",c:"08 (séries)"},
+{q:"Coefficient = 1 pour le T3. Ça veut dire…",o:["pas d'effet de saison : le T3 suit la tendance","le T3 est le meilleur trimestre","le T3 est nul","on s'est trompé dans le calcul"],e:"× 1 ne change rien : la prévision corrigée = la prévision de la droite.",c:"08 (séries)"},
+{q:"Quand un trimestre est-il un « bon » trimestre ?",o:["quand son coefficient est plus grand que 1","quand son coefficient est positif","quand son coefficient est plus petit que 1","quand son coefficient vaut 0"],e:"Au-dessus de 1 = mieux que la tendance. En dessous de 1 = moins bien. Un coefficient est toujours positif.",c:"10 (séries)"},
+{q:"Coefficients : T1 = 0,8 · T2 = 1,1 · T3 = 1,4 · T4 = 0,7. Le meilleur trimestre est…",o:["T3","T1","T4","T2"],e:"Le plus grand coefficient = le trimestre le plus au-dessus de sa tendance : T3 (+40 %).",c:"10 (séries)"},
+{q:"Mêmes coefficients : T1 = 0,8 · T2 = 1,1 · T3 = 1,4 · T4 = 0,7. Le moins bon est…",o:["T4","T1","T2","T3"],e:"Le plus petit coefficient : T4 = 0,7, soit 30 % sous la tendance.",c:"10 (séries)"},
+{q:"Une station de ski : quel trimestre a sans doute le plus grand coefficient ?",o:["T1 (janvier-mars, l'hiver)","T3 (juillet-septembre)","tous pareils","impossible à deviner"],e:"Le coefficient suit la saison de l'activité. Ski → hiver → T1.",c:"10 (séries)"},
+{q:"Une prévision <b>corrigée</b>, c'est…",o:["la prévision de la droite × le coefficient de la même période","la prévision de la droite + le coefficient","la vraie valeur × le coefficient","la moyenne des coefficients"],e:"Étape 5 : y′ avec le x futur. Étape 6 : y′ × coefficient de cette période.",c:"09 (séries)"},
+{q:"La droite prévoit 200 pour le T2. Coefficient du T2 = 1,5. Prévision corrigée ?",o:["300","201,5","133","200"],e:"200 × 1,5 = 300. On multiplie, on n'ajoute pas.",c:"09 (séries)"},
+{q:"La droite prévoit 100 pour le T1. Coefficient du T1 = 0,6. Prévision corrigée ?",o:["60","99,4","160","40"],e:"100 × 0,6 = 60. Coefficient sous 1 → la prévision corrigée descend sous la droite.",c:"09 (séries)"},
+{q:"Coefficient de 0,9 pour un trimestre. Sa prévision corrigée sera…",o:["plus petite que la prévision de la droite","plus grande que la prévision de la droite","égale à la prévision de la droite","négative"],e:"× 0,9 fait baisser : mauvaise période → on corrige vers le bas.",c:"09 (séries)"},
+{q:"Coefficient de 1,2 pour un trimestre. Sa prévision corrigée sera…",o:["plus grande que la prévision de la droite","plus petite que la prévision de la droite","égale à la prévision de la droite","1,2 fois plus petite"],e:"× 1,2 fait monter : bonne période → on corrige vers le haut.",c:"09 (séries)"},
+{q:"On veut la prévision corrigée du T4 2025. On multiplie y′ par…",o:["le coefficient du T4","le coefficient du T1","la moyenne des 4 coefficients","le plus grand coefficient"],e:"Toujours le coefficient de la même période : T4 → coefficient T4.",c:"09 (séries)"},
+{q:"La série commence en <b>juillet 2022</b>, par trimestre. Le x = 1 est donc…",o:["un T3","un T1","un T2","un T4"],e:"Juillet-septembre = T3. Donc x = 1 est un T3, x = 2 un T4, x = 3 un T1…",c:"06 (séries)"},
+{q:"Le coefficient saisonnier du T1 se calcule comme…",o:["la moyenne des y / y′ de tous les T1","la somme de tous les y / y′","le y du dernier T1","y′ / y du T1"],e:"On prend uniquement les lignes du T1, et on fait la moyenne de leurs y / y′.",c:"08 (séries)"},
+{q:"y / y′ = réel ÷ théorique. Une période à 120 réels pour 100 prévus par la droite donne…",o:["1,2","0,83","20","1,02"],e:"120 / 100 = 1,2 → cette période a fait 20 % de plus que la tendance.",c:"07 (séries)"},
+{q:"Pour des trimestres, la somme des 4 coefficients tombe en général près de…",o:["4","1","0","100"],e:"En moyenne, une période vaut 1. Quatre trimestres → environ 4. C'est un contrôle rapide.",c:"08 (séries)"},
+{q:"Phrase correcte pour un coefficient de 0,75 au T1 :",o:["« Le T1 est inférieur de 25 % à ce qu'il serait sans influence saisonnière. »","« Le T1 baisse de 75 %. »","« Le T1 est 75 % au-dessus de la tendance. »","« Le T1 vaut 0,75 €. »"],e:"0,75 = 1 − 0,25 → −25 %. C'est la phrase du cours.",c:"08 (séries)"}
+];
+const N=Q.length,$=id=>document.getElementById(id),G=$("game");
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S;
+function fresh(){S={deck:mix(Q.map((_,i)=>i)),done:0,firstOk:0,seen:[],ans:null,order:null,miss:[]};next()}
+function next(){S.ans=null;if(S.deck.length)S.order=mix(Q[S.deck[0]].o.map((_,i)=>i));draw()}
+function draw(){
+  $("cnt").textContent=String(S.done).padStart(2,"0")+" / "+N;
+  $("left").textContent=S.deck.length+" carte"+(S.deck.length>1?"s":"")+" dans le paquet";
+  $("first").textContent=S.seen.length?"Du premier coup : "+S.firstOk+" / "+S.seen.length:"";
+  $("prog").style.width=(S.done/N*100)+"%";
+  if(!S.deck.length){
+    const pct=Math.round(S.firstOk/N*100);
+    G.innerHTML=`<div class="end"><div class="circle">${pct} %</div><b>réussies du premier coup</b>
+    <p class="lead">${pct>=80?"Solide. Passe au dossier papier.":"Relis les cartes ci-dessous du traducteur, puis refais une partie."}</p>
+    ${S.miss.length?`<div class="miss"><b>Cartes du traducteur à relire</b><ul>${[...new Set(S.miss)].sort().map(c=>`<li>Carte ${c}</li>`).join("")}</ul></div>`:""}
+    <button class="btn" id="again">Nouvelle partie</button></div>`;
+    $("again").onclick=fresh;return;
+  }
+  const qi=S.deck[0],q=Q[qi],a=S.ans;
+  G.innerHTML=`<div class="q"><small>Carte ${q.c} du traducteur</small><h2>${q.q}</h2></div>
+  <div class="opts">${S.order.map(oi=>`<button class="opt ${a===null?"":oi===0?"good":oi===a?"bad":""}" data-o="${oi}" ${a!==null?"disabled":""}>${q.o[oi]}</button>`).join("")}</div>
+  ${a===null?"":`<div class="fb" id="fb"><b>${a===0?"Juste.":"Pas tout à fait."}</b><div>${q.e}</div>
+  <span class="c">${a===0?"Cette carte sort du paquet.":"Elle reviendra un peu plus tard. 📚 Relis la carte "+q.c+"."}</span><br>
+  <button class="btn" id="nx">Suivante</button></div>`}`;
+  G.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.o));
+  if(a!==null){$("nx").onclick=()=>{advance();window.scrollTo({top:0})};$("fb").scrollIntoView({block:"end",behavior:"smooth"})}
+}
+function answer(oi){
+  const qi=S.deck[0];S.ans=oi;
+  if(!S.seen.includes(qi)){S.seen.push(qi);if(oi===0)S.firstOk++}
+  if(oi!==0)S.miss.push(Q[qi].c);
+  draw();
+}
+function advance(){
+  const qi=S.deck.shift();
+  if(S.ans===0)S.done++;
+  else{const at=Math.min(S.deck.length,3+Math.floor(Math.random()*4));S.deck.splice(at,0,qi)}
+  next();
+}
+fresh();
+}
+</script>
+</body>
+</html>
