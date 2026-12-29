@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Intérêts · le jeu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bleu:#0D5CE7;--azur:#0090F0;--cyan:#00C0FC;--violet:#7878F0;--lilas:#C084FC;--marine:#0A1326;--gris:#64748B;--brume:#F1F6FE;
+--bg:#fff;--ink:var(--marine);--card:#fff;--line:#dbe3ee;--soft:var(--brume);--ok:#0D5CE7;--ko:#7878F0}
+@media (prefers-color-scheme:dark){:root{--bg:#0A1326;--ink:#eef3fc;--card:#121d36;--line:#24324f;--soft:#16223d;--gris:#9aa8bf;--ok:#3b8cff;--ko:#a3a3ff}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 40% at 0% 100%,rgba(0,192,252,.28),transparent 70%),radial-gradient(55% 35% at 100% 0%,rgba(192,132,252,.25),transparent 70%)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--azur);outline-offset:2px}
+.wrap{max-width:620px;margin:auto;padding:max(18px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.pill{border:1.5px solid var(--ink);border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.mono{font-family:"Space Mono",monospace;font-weight:700;color:var(--bleu)}
+@media (prefers-color-scheme:dark){.mono{color:var(--ok)}}
+h1{font-size:clamp(32px,8vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:0 0 8px}
+h1 span{color:var(--bleu)}
+@media (prefers-color-scheme:dark){h1 span{color:var(--ok)}}
+.lead{color:var(--gris);margin:0 0 18px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 16px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--bleu),var(--lilas));transition:width .3s}
+.stats{display:flex;justify-content:space-between;font-size:14px;color:var(--gris)}
+.q{background:var(--bleu);color:#fff;border-radius:22px;padding:22px 20px 24px;margin-bottom:14px}
+.q small{font-family:"Space Mono",monospace;opacity:.8;font-size:13px}
+.q h2{font-size:clamp(21px,5.4vw,26px);font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:8px 0 0}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;min-height:54px;font-weight:600;font-size:17px}
+.opt:hover:not(:disabled){border-color:var(--bleu)}
+.opt.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{background:var(--ko);border-color:var(--ko);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;border-radius:18px;padding:16px;background:var(--soft)}
+.fb b{font-size:18px}
+.fb .c{display:inline-block;margin-top:8px;font-size:14px;color:var(--gris)}
+.btn{border:0;background:var(--bleu);color:#fff;border-radius:99px;padding:12px 22px;min-height:48px;font-weight:700;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.end{text-align:center;padding-top:10px}
+.circle{width:150px;height:150px;border-radius:50%;background:var(--bleu);color:#fff;display:grid;place-items:center;margin:16px auto;font:700 40px "Space Mono",monospace}
+.miss{text-align:left;background:var(--soft);border-radius:18px;padding:14px 18px;margin-top:10px}
+.miss li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span class="pill">Maths fi · Intérêts</span><span class="mono" id="cnt"></span></div>
+  <h1>Le jeu des <span>intérêts.</span></h1>
+  <p class="lead">Une carte réussie sort du paquet. Une carte ratée revient un peu plus tard. Le paquet est fini quand tout est réussi.</p>
+  <div class="stats"><span id="left"></span><span id="first"></span></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="game"></div>
+</div>
+<script>
+{
+const Q=[
+{q:"Tu places 100 € à 4 % par an, en intérêts simples, pendant 3 ans. Total des intérêts ?",o:["12 €","12,49 €","4 €","112 €"],e:"4 % de 100 € = 4 € par an, toujours les mêmes : 4 × 3 = 12 €.",c:"02"},
+{q:"Même placement : 100 € à 4 % par an, intérêts simples, 3 ans. Capital acquis à la fin (C<sub>n</sub>) ?",o:["112 €","104 €","112,49 €","12 €"],e:"C<sub>n</sub> = C<sub>0</sub> + I = 100 + 12 = 112 €.",c:"02"},
+{q:"En intérêts simples, les intérêts de chaque année sont…",o:["égaux","de plus en plus grands","de plus en plus petits"],e:"Le capital reste fixe (on retire les intérêts) : il rapporte la même chose chaque année.",c:"01"},
+{q:"Une épargnante retire ses intérêts chaque année pour les offrir. Son placement est en…",o:["intérêts simples","intérêts composés"],e:"Les intérêts sont retirés, pas ajoutés au capital : intérêts simples.",c:"01"},
+{q:"1 000 € placés à 6 % par an, intérêts simples, pendant 6 mois. Intérêts ?",o:["30 €","60 €","360 €","3 €"],e:"6 mois = 0,5 an : 1 000 × 0,06 × 0,5 = 30 €.",c:"03"},
+{q:"Dans I = C<sub>0</sub> · i · n, le taux i est annuel. La durée n doit être en…",o:["années","mois","jours","peu importe"],e:"Taux et durée dans la même unité : taux annuel → n en années (6 mois = 0,5).",c:"03"},
+{q:"Intérêts simples : un taux de 6 % par an correspond à quel taux mensuel ?",o:["0,5 %","6 %","72 %","0,6 %"],e:"En intérêts simples, on divise : 6 % / 12 = 0,5 % par mois.",c:"03"},
+{q:"Intérêts simples : un taux de 8 % par an correspond à quel taux semestriel ?",o:["4 %","16 %","8 %","2 %"],e:"Un an = 2 semestres : 8 % / 2 = 4 %.",c:"03"},
+{q:"Tu places de l'argent sur un compte (intérêts créditeurs, payés par la banque). L'année compte…",o:["365 jours","360 jours","12 mois de 30 jours"],e:"Placement = année réelle de 365 jours.",c:"04"},
+{q:"Ton compte est en négatif (découvert, intérêts débiteurs). La banque compte l'année sur…",o:["360 jours","365 jours","366 jours"],e:"Découvert = année « fictive » de 360 jours, plus avantageuse pour la banque.",c:"05"},
+{q:"Argent placé le 10 mars, retiré le 20 mars. Combien de jours de placement ?",o:["10","11","9","20"],e:"On compte à partir du lendemain (11 mars) jusqu'au 20 mars inclus : 10 jours.",c:"04"},
+{q:"Placement du 20 août au 3 novembre. Le jour du 20 août compte-t-il ?",o:["Non, on commence le lendemain","Oui, il compte"],e:"En maths fi, le 1er jour n'est pas compté (≠ compta). Août = 31 − 20 = 11 jours.",c:"04"},
+{q:"100 € placés à 10 % par an, en intérêts composés, pendant 2 ans. Capital acquis ?",o:["121 €","120 €","110 €","200 €"],e:"100 × 1,10 = 110, puis 110 × 1,10 = 121 € (= 100 × 1,1²).",c:"06"},
+{q:"Même chose en intérêts simples : 100 € à 10 % par an pendant 2 ans. Capital acquis ?",o:["120 €","121 €","110 €","102 €"],e:"10 € par an, deux fois : 100 + 20 = 120 €. En composés, on aurait 121 €.",c:"01"},
+{q:"En intérêts composés, les intérêts de chaque période…",o:["s'ajoutent au capital et rapportent à leur tour","sont retirés chaque année","restent toujours égaux"],e:"Intérêts capitalisés : le capital grossit, donc les intérêts aussi.",c:"01"},
+{q:"Quelle formule donne la valeur acquise en intérêts composés ?",o:["C<sub>n</sub> = C<sub>0</sub> (1 + i)<sup>n</sup>","C<sub>n</sub> = C<sub>0</sub> (1 + i · n)","C<sub>n</sub> = C<sub>0</sub> · i · n"],e:"(1 + i)<sup>n</sup> : on multiplie n fois par (1 + i). La 2e formule, c'est l'intérêt simple.",c:"06"},
+{q:"Tu veux 121 € dans 2 ans, à 10 % par an composés. Combien dois-tu placer aujourd'hui (C<sub>0</sub>) ?",o:["100 €","101 €","96,80 €","110 €"],e:"C<sub>0</sub> = C<sub>n</sub> / (1 + i)<sup>n</sup> = 121 / 1,21 = 100 €.",c:"07"},
+{q:"Chercher C<sub>0</sub> (aujourd'hui) à partir de C<sub>n</sub> (plus tard), ça s'appelle…",o:["actualiser","capitaliser","amortir"],e:"Actualiser = ramener une valeur future à aujourd'hui. Capitaliser = aller vers le futur.",c:"07"},
+{q:"Placement en intérêts composés : C<sub>0</sub> = 1 000 €, C<sub>n</sub> = 1 210 €. Total des intérêts ?",o:["210 €","1 210 €","21 %","121 €"],e:"I = C<sub>n</sub> − C<sub>0</sub> = 210 €. Pas dans le formulaire, mais simple à retrouver.",c:"08"},
+{q:"Intérêts composés : pour trouver la durée n, la formule du formulaire utilise…",o:["des logarithmes (log)","une racine carrée","une simple division"],e:"n = log(C<sub>n</sub>/C<sub>0</sub>) / log(1 + i).",c:"10"},
+{q:"Intérêts composés : pour trouver le taux i, on élève C<sub>n</sub> / C<sub>0</sub> à la puissance…",o:["1/n, puis on retire 1","n, puis on retire 1","2"],e:"i = (C<sub>n</sub>/C<sub>0</sub>)<sup>1/n</sup> − 1.",c:"09"},
+{q:"Intérêts composés : un capital double en 1 an. Quel est le taux annuel ?",o:["100 %","200 %","50 %","2 %"],e:"C<sub>n</sub>/C<sub>0</sub> = 2 = 1 + i → i = 1 = 100 %.",c:"09"},
+{q:"Intérêts composés : un taux de 12 % par an, est-ce exactement 1 % par mois ?",o:["Non : c'est un peu moins de 1 %","Oui, 12 / 12 = 1 %"],e:"En composés, les mois se multiplient : 1,01<sup>12</sup> donnerait 12,68 %. Le vrai taux mensuel est plus petit.",c:"12"},
+{q:"Intérêts composés : un taux de 10 % par semestre correspond à quel taux annuel ?",o:["21 %","20 %","10 %","5 %"],e:"i<sub>L</sub> = (1 + i<sub>C</sub>)<sup>p</sup> − 1 = 1,10² − 1 = 21 %.",c:"12"},
+{q:"Intérêts composés : un taux de 21 % par an correspond à quel taux semestriel ?",o:["10 %","10,5 %","42 %","21 %"],e:"i<sub>C</sub> = (1 + i<sub>L</sub>)<sup>1/p</sup> − 1 = 1,21<sup>1/2</sup> − 1 = 10 %.",c:"12"},
+{q:"Pour passer d'un taux trimestriel à un taux mensuel équivalent, p vaut…",o:["3","4","12","1/3"],e:"p = nombre de « petites » périodes dans la grande : 3 mois dans un trimestre.",c:"12"},
+{q:"Pour passer d'un taux annuel à un taux mensuel équivalent, p vaut…",o:["12","365","4","1/12"],e:"12 mois dans un an. p est toujours plus grand que 1.",c:"12"},
+{q:"Un taux équivalent (concordance des taux), on l'arrondit à…",o:["8 décimales (6 chiffres après la virgule en %)","2 décimales","l'unité"],e:"Exemple du cours : 0,06167781, soit 6,167781 %. Sinon, les résultats bougent.",c:"12"},
+{q:"Ton formulaire officiel contient-il les formules d'intérêt simple ET d'intérêt composé ?",o:["Oui, les deux","Seulement l'intérêt simple","Aucune des deux"],e:"Les deux, avec les taux équivalents. I = C<sub>n</sub> − C<sub>0</sub> n'y est pas : à retrouver.",c:"06"}
+];
+const N=Q.length,$=id=>document.getElementById(id),G=$("game");
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S;
+function fresh(){S={deck:mix(Q.map((_,i)=>i)),done:0,firstOk:0,seen:[],ans:null,order:null,miss:[]};next()}
+function next(){S.ans=null;if(S.deck.length)S.order=mix(Q[S.deck[0]].o.map((_,i)=>i));draw()}
+function draw(){
+  $("cnt").textContent=String(S.done).padStart(2,"0")+" / "+N;
+  $("left").textContent=S.deck.length+" carte"+(S.deck.length>1?"s":"")+" dans le paquet";
+  $("first").textContent=S.seen.length?"Du premier coup : "+S.firstOk+" / "+S.seen.length:"";
+  $("prog").style.width=(S.done/N*100)+"%";
+  if(!S.deck.length){
+    const pct=Math.round(S.firstOk/N*100);
+    G.innerHTML=`<div class="end"><div class="circle">${pct} %</div><b>réussies du premier coup</b>
+    <p class="lead">${pct>=80?"Solide. Passe au dossier papier.":"Relis les cartes ci-dessous du traducteur, puis refais une partie."}</p>
+    ${S.miss.length?`<div class="miss"><b>Cartes du traducteur à relire</b><ul>${[...new Set(S.miss)].sort().map(c=>`<li>Carte ${c}</li>`).join("")}</ul></div>`:""}
+    <button class="btn" id="again">Nouvelle partie</button></div>`;
+    $("again").onclick=fresh;return;
+  }
+  const qi=S.deck[0],q=Q[qi],a=S.ans;
+  G.innerHTML=`<div class="q"><small>Carte ${q.c} du traducteur</small><h2>${q.q}</h2></div>
+  <div class="opts">${S.order.map(oi=>`<button class="opt ${a===null?"":oi===0?"good":oi===a?"bad":""}" data-o="${oi}" ${a!==null?"disabled":""}>${q.o[oi]}</button>`).join("")}</div>
+  ${a===null?"":`<div class="fb" id="fb"><b>${a===0?"Juste.":"Pas tout à fait."}</b><div>${q.e}</div>
+  <span class="c">${a===0?"Cette carte sort du paquet.":"Elle reviendra un peu plus tard. 📚 Relis la carte "+q.c+"."}</span><br>
+  <button class="btn" id="nx">Suivante</button></div>`}`;
+  G.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.o));
+  if(a!==null){$("nx").onclick=()=>{advance();window.scrollTo({top:0})};$("fb").scrollIntoView({block:"end",behavior:"smooth"})}
+}
+function answer(oi){
+  const qi=S.deck[0];S.ans=oi;
+  if(!S.seen.includes(qi)){S.seen.push(qi);if(oi===0)S.firstOk++}
+  if(oi!==0)S.miss.push(Q[qi].c);
+  draw();
+}
+function advance(){
+  const qi=S.deck.shift();
+  if(S.ans===0)S.done++;
+  else{const at=Math.min(S.deck.length,3+Math.floor(Math.random()*4));S.deck.splice(at,0,qi)}
+  next();
+}
+fresh();
+}
+</script>
+</body>
+</html>
