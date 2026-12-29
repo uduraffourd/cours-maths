@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Indices · le jeu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bleu:#0D5CE7;--azur:#0090F0;--cyan:#00C0FC;--violet:#7878F0;--lilas:#C084FC;--marine:#0A1326;--gris:#64748B;--brume:#F1F6FE;
+--bg:#fff;--ink:var(--marine);--card:#fff;--line:#dbe3ee;--soft:var(--brume);--ok:#0D5CE7;--ko:#7878F0}
+@media (prefers-color-scheme:dark){:root{--bg:#0A1326;--ink:#eef3fc;--card:#121d36;--line:#24324f;--soft:#16223d;--gris:#9aa8bf;--ok:#3b8cff;--ko:#a3a3ff}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 40% at 0% 100%,rgba(0,192,252,.28),transparent 70%),radial-gradient(55% 35% at 100% 0%,rgba(192,132,252,.25),transparent 70%)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--azur);outline-offset:2px}
+.wrap{max-width:620px;margin:auto;padding:max(18px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px}
+.pill{border:1.5px solid var(--ink);border-radius:99px;padding:5px 14px;font-size:13px;font-weight:600;white-space:nowrap}
+.mono{font-family:"Space Mono",monospace;font-weight:700;color:var(--bleu)}
+@media (prefers-color-scheme:dark){.mono{color:var(--ok)}}
+h1{font-size:clamp(32px,8vw,44px);font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:0 0 8px}
+h1 span{color:var(--bleu)}
+@media (prefers-color-scheme:dark){h1 span{color:var(--ok)}}
+.lead{color:var(--gris);margin:0 0 18px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0 16px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--bleu),var(--lilas));transition:width .3s}
+.stats{display:flex;justify-content:space-between;font-size:14px;color:var(--gris)}
+.q{background:var(--bleu);color:#fff;border-radius:22px;padding:22px 20px 24px;margin-bottom:14px}
+.q small{font-family:"Space Mono",monospace;opacity:.8;font-size:13px}
+.q h2{font-size:clamp(21px,5.4vw,26px);font-weight:700;letter-spacing:-.01em;line-height:1.2;margin:8px 0 0}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px 16px;min-height:54px;font-weight:600;font-size:17px}
+.opt:hover:not(:disabled){border-color:var(--bleu)}
+.opt.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{background:var(--ko);border-color:var(--ko);color:#fff}
+.opt:disabled{cursor:default}
+.fb{margin-top:14px;border-radius:18px;padding:16px;background:var(--soft)}
+.fb b{font-size:18px}
+.fb .c{display:inline-block;margin-top:8px;font-size:14px;color:var(--gris)}
+.btn{border:0;background:var(--bleu);color:#fff;border-radius:99px;padding:12px 22px;min-height:48px;font-weight:700;margin-top:12px}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.end{text-align:center;padding-top:10px}
+.circle{width:150px;height:150px;border-radius:50%;background:var(--bleu);color:#fff;display:grid;place-items:center;margin:16px auto;font:700 40px "Space Mono",monospace}
+.miss{text-align:left;background:var(--soft);border-radius:18px;padding:14px 18px;margin-top:10px}
+.miss li{margin:4px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span class="pill">Maths fi · Indices</span><span class="mono" id="cnt"></span></div>
+  <h1>Le jeu des <span>indices.</span></h1>
+  <p class="lead">Une carte réussie sort du paquet. Une carte ratée revient un peu plus tard. Le paquet est fini quand tout est réussi.</p>
+  <div class="stats"><span id="left"></span><span id="first"></span></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div id="game"></div>
+</div>
+<script>
+{
+const Q=[
+{q:"Dans l'écriture I<sub>24/15</sub>, quelle année est la base (celle qui vaut 100) ?",o:["2015","2024","aucune des deux","les deux"],e:"On lit de droite à gauche : de 2015 (base = 100) vers 2024. Le chiffre de droite va au dénominateur.",c:"01"},
+{q:"Le prix d'un café passe de 4 € en 2015 à 5 € en 2025. L'indice de son prix en 2025, base 2015 (I<sub>25/15</sub>) ?",o:["125","80","1,25","25"],e:"Arrivée / départ × 100 = 5 / 4 × 100 = 125.",c:"01"},
+{q:"Même café : 4 € en 2015, 5 € en 2025. Cette fois, l'indice en base 2025 (I<sub>15/25</sub>) ?",o:["80","125","−20","75"],e:"La base est 2025 : 4 / 5 × 100 = 80. I<sub>15/25</sub> ≠ I<sub>25/15</sub>.",c:"01"},
+{q:"Un loyer passe de 800 € à 1 000 €. On calcule l'indice de ce loyer. Quelle est son unité ?",o:["aucune, c'est un nombre pur","l'euro","le %","l'euro par an"],e:"Un indice compare deux valeurs : les € s'annulent. Il n'a pas d'unité.",c:"01"},
+{q:"L'indice du prix d'un abonnement, base 2020, vaut 110 en 2024. Entre 2020 et 2024, le prix a…",o:["augmenté de 10 %","augmenté de 110 %","diminué de 10 %","été multiplié par 110"],e:"Taux de variation = I − 100 = 110 − 100 = +10 %.",c:"02"},
+{q:"L'indice du prix d'un ordinateur, base 2018, vaut 80 en 2025. Entre 2018 et 2025, le prix a…",o:["baissé de 20 %","baissé de 80 %","augmenté de 80 %","augmenté de 20 %"],e:"80 − 100 = −20 %. Sous 100, c'est une baisse.",c:"02"},
+{q:"Le prix d'un smartphone baisse de 30 % entre 2022 et 2025. Son indice en 2025, base 2022 ?",o:["70","−30","30","130"],e:"100 − 30 = 70.",c:"02"},
+{q:"Un loyer augmente de 25 % entre 2020 et 2025. Son indice en 2025, base 2020 ?",o:["125","25","1,25","75"],e:"100 + 25 = 125.",c:"02"},
+{q:"Le prix d'un article chute de 90 %. Son indice peut-il devenir négatif ?",o:["Non : il vaut 10","Oui : −90","Oui : −10"],e:"100 − 90 = 10. Un indice n'est jamais négatif : une baisse donne un indice entre 0 et 100.",c:"02"},
+{q:"L'indice du prix d'un vélo, base 2015, vaut 200 en 2025. Entre 2015 et 2025, le prix a…",o:["doublé (+100 %)","augmenté de 200 %","été multiplié par 200","augmenté de 20 %"],e:"200 − 100 = +100 % : le prix a été multiplié par 2.",c:"02"},
+{q:"L'indice du prix d'un livre, base 2015, vaut 120 en 2025. Le prix de 2015 a été multiplié par…",o:["1,20","120","0,20","20"],e:"Coefficient multiplicateur = I / 100 = 1,20. Même réflexe que « +20 % → × 1,20 ».",c:"03"},
+{q:"Une place de cinéma coûtait 10 € en 2015. L'indice de son prix en 2025 (base 2015) vaut 130. Son prix en 2025 ?",o:["13 €","1 300 €","10,30 €","23 €"],e:"Départ × I / 100 = 10 × 1,30 = 13 €.",c:"03"},
+{q:"Un concert coûte 50 € en 2025. L'indice de son prix (base 2020) vaut 125. Son prix en 2020 ?",o:["40 €","62,50 €","37,50 €","6 250 €"],e:"Pour retrouver le départ, on divise par le coefficient : 50 / 1,25 = 40 €.",c:"03"},
+{q:"L'indice du prix de la baguette, base 2010, vaut 177,34 en 2026. De combien le prix a-t-il augmenté ?",o:["77,34 %","177,34 %","1,7734 %","17,734 %"],e:"I − 100 = 77,34 %. Le coefficient, lui, vaut 1,7734.",c:"03"},
+{q:"L'IPC (indice des prix à la consommation) suit l'évolution du prix…",o:["d'un panier de biens et services des ménages","d'un seul produit","des actions en Bourse","des salaires"],e:"L'IPC suit un panier type de dépenses des ménages belges. Son évolution, c'est l'inflation.",c:"04"},
+{q:"Dans la table de l'IPC, que veut dire la colonne « base 2013 » ?",o:["l'année 2013 vaut 100","les prix de 2013 en euros","l'inflation de l'année 2013"],e:"La colonne de base dit quelle année vaut 100.",c:"04"},
+{q:"Table de l'IPC, colonne base 2013 : on lit 135,58 pour 2025. Quelle a été l'inflation entre 2013 et 2025 ?",o:["35,58 %","135,58 %","1,3558 %","−35,58 %"],e:"2013 vaut 100, donc inflation = I − 100 = 35,58 %.",c:"04"},
+{q:"Entre deux années, l'IPC passe de 100 à 104. L'inflation sur la période ?",o:["4 %","104 %","1,04 %","0,4 %"],e:"104 − 100 = 4 %.",c:"04"},
+{q:"Dans la table de l'IPC, quelle ligne lit-on quand l'énoncé ne précise aucun mois ?",o:["« Année » (la moyenne annuelle)","« Mois 1 »","« Mois 12 »"],e:"La ligne « Année », sauf si l'énoncé demande un mois précis.",c:"04"},
+{q:"Table de l'IPC, même colonne : 2020 → 110 et 2024 → 132. Quelle a été l'inflation entre 2020 et 2024 ?",o:["20 %","22 %","32 %","120 %"],e:"(VA − VD) / VD = (132 − 110) / 110 = 22 / 110 = 20 %. « 22 % », c'est l'écart brut : piège.",c:"05"},
+{q:"Pour l'inflation entre 2021 et 2024, on lit les deux valeurs de la table de l'IPC…",o:["dans la même colonne de base","dans deux colonnes différentes","chacune dans la colonne de son année"],e:"Toujours la même colonne. Sinon, on compare des choses qui n'ont pas la même base.",c:"05"},
+{q:"Deux étudiants calculent l'inflation 2021-2024 : l'un avec la colonne base 2013, l'autre avec la colonne base 2025. Leurs résultats ?",o:["presque identiques (à l'arrondi près)","très différents","l'un des deux est forcément faux"],e:"17,73 % (base 2013) contre 17,74 % (base 2025) : la colonne importe peu, pourvu que ce soit la même pour les deux années.",c:"05"},
+{q:"Table de l'IPC (base 2013) : 2021 → 112,21 et 2024 → 132,10. Pour l'inflation 2021-2024, on divise l'écart par…",o:["112,21 (le départ)","132,10 (l'arrivée)","100","2013"],e:"Comme toute variation : (VA − VD) / VD. On divise par la valeur de départ, celle de 2021.",c:"05"},
+{q:"Un énoncé dit : « ce salaire est exprimé en euros courants ». Ça veut dire…",o:["tel qu'on le touchait cette année-là","corrigé de l'inflation","converti en euros d'aujourd'hui"],e:"€ courants = le montant réellement payé à l'époque, sans correction.",c:"06"},
+{q:"Un repas coûtait 10 € en 2015. Entre 2015 et 2025, les prix (IPC) ont augmenté de 30 %. Ces 10 € de 2015 font combien en € constants de 2025 ?",o:["13 €","7,69 €","10 €","10,30 €"],e:"On « gonfle » le prix ancien : 10 × 1,30 = 13 €.",c:"06"},
+{q:"Pour exprimer un prix de 2014 en € constants de 2024, on multiplie le prix par…",o:["IPC 2024 / IPC 2014","IPC 2014 / IPC 2024","l'inflation en %"],e:"Vers le futur, le coefficient est plus grand que 1 : on gonfle le prix ancien.",c:"06"},
+{q:"Les prix ont monté entre 2014 et 2024. On convertit un prix de 2024 en € constants de 2014. Le résultat est…",o:["plus petit que le prix de départ","plus grand que le prix de départ","identique"],e:"Vers le passé, on « dégonfle » : coefficient plus petit que 1.",c:"06"},
+{q:"Un abonnement passe de 20 € à 25 €. Son évolution apparente ?",o:["+25 %","+20 %","+5 %","+125 %"],e:"Apparente = (VA − VD) / VD sur les prix bruts : 5 / 20 = +25 %.",c:"07"},
+{q:"Un abonnement passe de 100 € à 110 €. L'inflation sur la même période est de 10 %. Son évolution réelle ?",o:["0 %","+10 %","+20 %","−10 %"],e:"Départ gonflé : 100 × 1,10 = 110 €, exactement le prix d'arrivée. En réalité, il n'a pas bougé.",c:"07"},
+{q:"Un loyer passe de 100 € à 120 €. L'inflation sur la même période est de 25 %. Son évolution réelle ?",o:["−4 %","+20 %","−5 %","+45 %"],e:"Départ gonflé : 100 × 1,25 = 125 €. (120 − 125) / 125 = −5 / 125 = −4 %.",c:"07"},
+{q:"Le prix d'un produit a une évolution réelle négative. Ça veut dire…",o:["son prix a monté moins vite que l'inflation","son prix a forcément baissé en euros","l'inflation est négative"],e:"En euros constants, le produit est devenu moins cher, même si son prix affiché a monté.",c:"07"},
+{q:"Un prix a une évolution apparente de +30 %, et l'inflation est aussi de +30 %. Son évolution réelle ?",o:["0 %","+30 %","+60 %","−30 %"],e:"Le prix a suivi exactement l'inflation : en réalité, rien n'a changé.",c:"07"},
+{q:"Pour l'évolution réelle, peut-on simplement faire « évolution apparente − inflation » ?",o:["Non : ce n'est qu'une approximation","Oui, c'est la formule du cours"],e:"Lait : 32,85 − 31,57 = 1,28 %, alors que la vraie réponse est 0,97 %. On gonfle le prix de départ.",c:"07"},
+{q:"L'indice boursier BEL 20 passe de 4 000 à 4 200 points. Son évolution ?",o:["+5 %","+200 %","+2 %","+4,2 %"],e:"(4 200 − 4 000) / 4 000 = 200 / 4 000 = +5 %.",c:"08"},
+{q:"Une action passe de 100 € à 132 €. Sur la même période, le BEL 20 passe de 4 000 à 4 400 points. Son évolution réelle par rapport au BEL 20 ?",o:["+20 %","+32 %","+22 %","+10 %"],e:"Coefficient du BEL 20 : 4 400 / 4 000 = 1,10. Départ gonflé : 110 €. (132 − 110) / 110 = 22 / 110 = +20 %.",c:"08"},
+{q:"Un énoncé demande l'évolution d'une action « par rapport à l'indice BEL 20 ». Faut-il ouvrir la table de l'IPC ?",o:["Non : le BEL 20 remplace l'IPC","Oui, toujours"],e:"Le coefficient vient de l'indice que l'énoncé donne. Pas de table ici.",c:"08"},
+{q:"Une action monte de 10 % pendant que le BEL 20 monte de 20 %. Par rapport au marché, l'action a…",o:["fait moins bien (évolution réelle négative)","fait mieux","fait pareil"],e:"Elle a monté moins vite que l'indice de référence : son évolution réelle est négative.",c:"08"}
+];
+const N=Q.length,$=id=>document.getElementById(id),G=$("game");
+const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S;
+function fresh(){S={deck:mix(Q.map((_,i)=>i)),done:0,firstOk:0,seen:[],ans:null,order:null,miss:[]};next()}
+function next(){S.ans=null;if(S.deck.length)S.order=mix(Q[S.deck[0]].o.map((_,i)=>i));draw()}
+function draw(){
+  $("cnt").textContent=String(S.done).padStart(2,"0")+" / "+N;
+  $("left").textContent=S.deck.length+" carte"+(S.deck.length>1?"s":"")+" dans le paquet";
+  $("first").textContent=S.seen.length?"Du premier coup : "+S.firstOk+" / "+S.seen.length:"";
+  $("prog").style.width=(S.done/N*100)+"%";
+  if(!S.deck.length){
+    const pct=Math.round(S.firstOk/N*100);
+    G.innerHTML=`<div class="end"><div class="circle">${pct} %</div><b>réussies du premier coup</b>
+    <p class="lead">${pct>=80?"Solide. Passe au dossier papier.":"Relis les cartes ci-dessous du traducteur, puis refais une partie."}</p>
+    ${S.miss.length?`<div class="miss"><b>Cartes du traducteur à relire</b><ul>${[...new Set(S.miss)].sort().map(c=>`<li>Carte ${c}</li>`).join("")}</ul></div>`:""}
+    <button class="btn" id="again">Nouvelle partie</button></div>`;
+    $("again").onclick=fresh;return;
+  }
+  const qi=S.deck[0],q=Q[qi],a=S.ans;
+  G.innerHTML=`<div class="q"><small>Carte ${q.c} du traducteur</small><h2>${q.q}</h2></div>
+  <div class="opts">${S.order.map(oi=>`<button class="opt ${a===null?"":oi===0?"good":oi===a?"bad":""}" data-o="${oi}" ${a!==null?"disabled":""}>${q.o[oi]}</button>`).join("")}</div>
+  ${a===null?"":`<div class="fb" id="fb"><b>${a===0?"Juste.":"Pas tout à fait."}</b><div>${q.e}</div>
+  <span class="c">${a===0?"Cette carte sort du paquet.":"Elle reviendra un peu plus tard. 📚 Relis la carte "+q.c+"."}</span><br>
+  <button class="btn" id="nx">Suivante</button></div>`}`;
+  G.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.o));
+  if(a!==null){$("nx").onclick=()=>{advance();window.scrollTo({top:0})};$("fb").scrollIntoView({block:"end",behavior:"smooth"})}
+}
+function answer(oi){
+  const qi=S.deck[0];S.ans=oi;
+  if(!S.seen.includes(qi)){S.seen.push(qi);if(oi===0)S.firstOk++}
+  if(oi!==0)S.miss.push(Q[qi].c);
+  draw();
+}
+function advance(){
+  const qi=S.deck.shift();
+  if(S.ans===0)S.done++;
+  else{const at=Math.min(S.deck.length,3+Math.floor(Math.random()*4));S.deck.splice(at,0,qi)}
+  next();
+}
+fresh();
+}
+</script>
+</body>
+</html>
